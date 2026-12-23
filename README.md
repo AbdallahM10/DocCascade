@@ -2,7 +2,7 @@
 
 > Ask questions about your team's documents. Get a short answer, the source file, and the exact page with the passage highlighted.
 
-**Status:** work in progress (Step 2 of 7 done: accounts and workspaces).
+**Status:** work in progress (Step 3 of 7 done: upload and indexing).
 
 ## What makes it different: Cascaded Blended RAG
 

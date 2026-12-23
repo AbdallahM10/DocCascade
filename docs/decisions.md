@@ -25,3 +25,18 @@ One line per important choice and why.
 - **No CORS setup**: the browser always uses one origin (Vite proxy in dev, nginx in Docker).
 - **Docker health checks use `127.0.0.1`, not `localhost`**: in Alpine images `localhost` can resolve to IPv6 first, and nginx listens on IPv4 only.
 - **DocMind's MongoDB uses host port 27018**: the default 27017 is often taken by a MongoDB installed on the PC, and dev or tests would then silently use the wrong database.
+
+## Step 3: upload and indexing
+
+- **Uploaded files are stored in MongoDB (GridFS)**, not on the server's disk: the free demo host loses its disk on restart, and this keeps files and their records in one place.
+- **Upload answers at once with `processing`; the work runs in the background**, one document at a time: the user does not wait, and many uploads cannot overload the server. The page asks for the status every 1.5 s until nothing is processing.
+- **Unfinished documents resume when the API starts**: a restart cannot leave one stuck in `processing`. This assumes one API instance; several would need a real job queue.
+- **The API sends the file's bytes to the search service**, not a path: the two containers need no shared folder.
+- **The search service chooses chunk ids (`<documentId>_<order>`)** and both sides use them: processing a document again replaces its chunks instead of duplicating them.
+- **A document that is processing cannot be deleted (409)**: otherwise processing could write chunks back after the delete.
+- **Delete order is index, chunks, file, then the document record**: if a step fails, the document is still listed and the user can retry.
+- **File type is checked from the extension and the first bytes**; the type sent by the browser is ignored because the client controls it.
+- **Chunks have at most 350 words and stop at a sentence end between 250 and 350 words when there is one** (300 otherwise), with 50 words of overlap. PDF chunks never cross a page, so each one has exactly one page number.
+- **Word files have no page numbers**: Word decides pages when it displays the file. Chunks keep the paragraph index and the heading instead.
+- **PyMuPDF calls are behind a lock**: the library is not thread-safe.
+- **Any workspace member can upload and delete documents**; only managing members needs an admin.
