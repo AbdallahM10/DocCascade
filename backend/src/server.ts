@@ -1,0 +1,28 @@
+import { env } from './config/env.js';
+import { createApp } from './app.js';
+import { connectDb, disconnectDb, pingDb } from './lib/db.js';
+import { SearchClient } from './lib/searchClient.js';
+
+async function main(): Promise<void> {
+  const search = new SearchClient({ baseUrl: env.SEARCH_URL, internalKey: env.INTERNAL_API_KEY });
+
+  // Start even if Mongo is not up yet: /api/health will report it as down.
+  connectDb(env.MONGO_URI).catch((err: unknown) => {
+    console.error('MongoDB connection failed:', err);
+  });
+
+  const app = createApp({ health: { pingDb, pingSearch: () => search.health() } });
+  const server = app.listen(env.PORT, () => {
+    console.log(`DocMind API listening on port ${env.PORT}`);
+  });
+
+  const shutdown = (): void => {
+    server.close(() => {
+      void disconnectDb().finally(() => process.exit(0));
+    });
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+void main();
