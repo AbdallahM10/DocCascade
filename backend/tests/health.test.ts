@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { createApp } from '../src/app.js';
+import { testApp } from './helpers/app.js';
 
 function appWith(mongo: boolean, search: boolean) {
-  return createApp({
+  return testApp({
     health: { pingDb: async () => mongo, pingSearch: async () => search },
   });
 }

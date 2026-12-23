@@ -11,7 +11,15 @@ async function main(): Promise<void> {
     console.error('MongoDB connection failed:', err);
   });
 
-  const app = createApp({ health: { pingDb, pingSearch: () => search.health() } });
+  const app = createApp({
+    health: { pingDb, pingSearch: () => search.health() },
+    auth: {
+      jwtSecret: env.JWT_SECRET,
+      cookieSecure: env.COOKIE_SECURE,
+      authRateLimit: env.AUTH_RATE_LIMIT,
+    },
+    trustProxyHops: env.TRUST_PROXY_HOPS,
+  });
   const server = app.listen(env.PORT, () => {
     console.log(`DocMind API listening on port ${env.PORT}`);
   });

@@ -11,10 +11,13 @@ dotenv.config({ path: ['.env', '../.env'], quiet: true });
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
-  MONGO_URI: z.string().min(1).default('mongodb://localhost:27017/docmind'),
+  MONGO_URI: z.string().min(1).default('mongodb://localhost:27018/docmind'),
   SEARCH_URL: z.string().url().default('http://localhost:8000'),
   INTERNAL_API_KEY: z.string().min(1).default('change-me-internal-key'),
-  CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
+  COOKIE_SECURE: z.stringbool().default(false),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+  AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(20),
 });
 
 export type Env = z.infer<typeof envSchema>;
