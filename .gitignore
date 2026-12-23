@@ -1,0 +1,34 @@
+# Secrets and private notes
+.env
+.env.*
+!.env.example
+CLAUDE.local.md
+
+# Node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Data: uploads, indexes, model weights
+search/data/
+backend/uploads/
+uploads/
+*.faiss
+*.safetensors
+*.bin
+*.pt
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
