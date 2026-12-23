@@ -2,7 +2,7 @@
 
 > Ask questions about your team's documents. Get a short answer, the source file, and the exact page with the passage highlighted.
 
-**Status:** work in progress (Step 1 of 7: project setup).
+**Status:** work in progress (Step 2 of 7 done: accounts and workspaces).
 
 ## What makes it different: Cascaded Blended RAG
 
@@ -35,7 +35,7 @@ Every query logs its route and stage timings, and the dashboard shows the time s
 Requirements: Docker Desktop.
 
 ```powershell
-Copy-Item .env.example .env   # then set INTERNAL_API_KEY to a long random string
+Copy-Item .env.example .env   # then set INTERNAL_API_KEY and JWT_SECRET to long random strings
 docker compose up --build
 ```
 
@@ -61,6 +61,8 @@ cd frontend; npm install; npm run dev           # http://localhost:5173
 ```
 
 ## Tests and lint
+
+The backend tests need MongoDB running: `docker compose up -d mongo`.
 
 ```powershell
 cd backend;  npm run lint; npm run typecheck; npm test
