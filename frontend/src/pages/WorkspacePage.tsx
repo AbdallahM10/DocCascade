@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router';
+import DocumentsPanel from '../components/DocumentsPanel';
 import { ErrorMessage, Loading } from '../components/ui';
 import { useWorkspace } from '../lib/useWorkspace';
 
@@ -27,9 +28,9 @@ export default function WorkspacePage() {
       <p className="mt-1 text-sm text-slate-600">
         {members.length} {members.length === 1 ? 'member' : 'members'}
       </p>
-      <p className="mt-6 rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-600">
-        No documents yet. Uploading is coming in the next version.
-      </p>
+      <div className="mt-8">
+        <DocumentsPanel workspaceId={workspace.id} />
+      </div>
     </>
   );
 }

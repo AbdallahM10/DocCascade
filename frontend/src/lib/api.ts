@@ -123,3 +123,62 @@ export const addMember = (id: string, input: { email: string; role: Role }) =>
 
 export const removeMember = (id: string, userId: string) =>
   request<void>(`/workspaces/${encodeURIComponent(id)}/members/${userId}`, 'DELETE');
+
+// ---- Documents ----
+
+export type DocumentStatus = 'processing' | 'ready' | 'failed';
+
+export interface DocumentInfo {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  pageCount: number | null;
+  status: DocumentStatus;
+  error: string | null;
+  createdAt: string;
+}
+
+const documentsPath = (workspaceId: string) =>
+  `/workspaces/${encodeURIComponent(workspaceId)}/documents`;
+
+export const fetchDocuments = async (workspaceId: string) =>
+  (await request<{ documents: DocumentInfo[] }>(documentsPath(workspaceId))).documents;
+
+export const deleteDocument = (workspaceId: string, documentId: string) =>
+  request<void>(`${documentsPath(workspaceId)}/${documentId}`, 'DELETE');
+
+export const documentFileUrl = (documentId: string) => `/api/documents/${documentId}/file`;
+
+/** Uploads one file. Uses XMLHttpRequest because `fetch` cannot report upload progress. */
+export function uploadDocument(
+  workspaceId: string,
+  file: File,
+  onProgress: (percent: number) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `/api${documentsPath(workspaceId)}`);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+        return;
+      }
+      let message = 'Upload failed. Please try again.';
+      try {
+        message = (JSON.parse(xhr.responseText) as { error?: string }).error ?? message;
+      } catch {
+        // A proxy error page is not JSON: keep the default message.
+      }
+      reject(new ApiError(xhr.status, message));
+    };
+    xhr.onerror = () =>
+      reject(new ApiError(0, 'Could not reach the server. Check your connection and try again.'));
+    const form = new FormData();
+    form.set('file', file);
+    xhr.send(form);
+  });
+}
