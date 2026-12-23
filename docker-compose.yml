@@ -5,7 +5,7 @@ services:
     image: mongo:7
     restart: unless-stopped
     ports:
-      - '27017:27017' # exposed for local dev tools (Compass, running the API outside Docker)
+      - '127.0.0.1:27018:27017' # this PC only. 27018 avoids a MongoDB already installed on the host
     volumes:
       - mongo-data:/data/db
     healthcheck:
@@ -36,9 +36,12 @@ services:
       MONGO_URI: mongodb://mongo:27017/docmind
       SEARCH_URL: http://search:8000
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY_HOPS: 1 # nginx in the frontend container
+      AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-20}
     ports:
-      - '4000:4000'
+      - '127.0.0.1:4000:4000' # this PC only
     depends_on:
       mongo:
         condition: service_healthy
