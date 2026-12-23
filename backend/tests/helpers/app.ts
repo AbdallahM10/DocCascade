@@ -1,15 +1,24 @@
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { createApp, type AppDeps } from '../../src/app.js';
+import type { SearchService } from '../../src/lib/searchClient.js';
 import { MembershipModel } from '../../src/models/membership.js';
 import { UserModel } from '../../src/models/user.js';
+import { DocumentService } from '../../src/services/documents.js';
 
 export const TEST_SECRET = 'test-secret-that-is-at-least-32-chars-long';
+
+/** A search service that accepts every document and returns no chunks. */
+export const noopSearch: SearchService = {
+  indexDocument: async () => ({ pageCount: 1, chunks: [] }),
+  deleteDocument: async () => {},
+};
 
 export function testApp(overrides: Partial<AppDeps> = {}) {
   return createApp({
     health: { pingDb: async () => true, pingSearch: async () => true },
     auth: { jwtSecret: TEST_SECRET, cookieSecure: false, authRateLimit: 1000 },
+    documents: new DocumentService(noopSearch),
     trustProxyHops: 0,
     ...overrides,
   });

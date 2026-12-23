@@ -3,12 +3,15 @@ import express, { type Express } from 'express';
 import { requireAuth } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { authRouter, type AuthConfig } from './routes/auth.js';
+import { documentFilesRouter, workspaceDocumentsRouter } from './routes/documents.js';
 import { healthRouter, type HealthDeps } from './routes/health.js';
 import { workspacesRouter } from './routes/workspaces.js';
+import type { DocumentService } from './services/documents.js';
 
 export interface AppDeps {
   health: HealthDeps;
   auth: AuthConfig;
+  documents: DocumentService;
   /** How many reverse proxies (nginx) sit in front. Needed to rate-limit by the real client IP. */
   trustProxyHops: number;
 }
@@ -26,7 +29,13 @@ export function createApp(deps: AppDeps): Express {
 
   app.use('/api/health', healthRouter(deps.health));
   app.use('/api/auth', authRouter(deps.auth));
-  app.use('/api/workspaces', requireAuth(deps.auth), workspacesRouter());
+  app.use(
+    '/api/workspaces',
+    requireAuth(deps.auth),
+    workspacesRouter(),
+    workspaceDocumentsRouter(deps.documents),
+  );
+  app.use('/api/documents', requireAuth(deps.auth), documentFilesRouter());
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Not found' });

@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler } from 'express';
+import multer from 'multer';
 import { ZodError } from 'zod';
 import { HttpError } from '../lib/errors.js';
 
@@ -16,6 +17,13 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, _req, res, next)
     const fields: Record<string, string> = {};
     for (const issue of err.issues) fields[issue.path.join('.')] ??= issue.message;
     res.status(400).json({ error: 'Please check the form', fields });
+    return;
+  }
+  if (err instanceof multer.MulterError) {
+    const tooLarge = err.code === 'LIMIT_FILE_SIZE';
+    res.status(tooLarge ? 413 : 400).json({
+      error: tooLarge ? 'The file is larger than 20 MB' : 'Send one file in the "file" field',
+    });
     return;
   }
   // express.json() errors: malformed JSON (400) or a body that is too large (413).
