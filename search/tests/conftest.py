@@ -1,3 +1,6 @@
+from collections.abc import Iterator
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -8,7 +11,9 @@ TEST_KEY = "test-internal-key"
 
 
 @pytest.fixture
-def client() -> TestClient:
-    app.dependency_overrides[get_settings] = lambda: Settings(internal_api_key=TEST_KEY)
+def client(tmp_path: Path) -> Iterator[TestClient]:
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        internal_api_key=TEST_KEY, data_dir=str(tmp_path)
+    )
     yield TestClient(app)
     app.dependency_overrides.clear()
