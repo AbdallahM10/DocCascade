@@ -1,0 +1,5 @@
+# Runtime dependencies. Heavy ML packages (sentence-transformers, faiss-cpu,
+# PyMuPDF, python-docx, rank-bm25) are added in Steps 3-4 when first used.
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.32,<1.0
+pydantic-settings>=2.6,<3.0
