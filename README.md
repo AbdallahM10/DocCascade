@@ -2,7 +2,7 @@
 
 > Ask questions about your team's documents. Get a short answer, the source file, and the exact page with the passage highlighted.
 
-**Status:** work in progress (Step 4 of 7 done: smart search).
+**Status:** work in progress (Step 5 of 7: answers with sources).
 
 ## What makes it different: Cascaded Blended RAG
 
@@ -35,9 +35,11 @@ Every query logs its route and stage timings, and the dashboard shows the time s
 Requirements: Docker Desktop.
 
 ```powershell
-Copy-Item .env.example .env   # then set INTERNAL_API_KEY and JWT_SECRET to long random strings
+Copy-Item .env.example .env   # then set INTERNAL_API_KEY and JWT_SECRET to long random strings, and GROQ_API_KEY
 docker compose up --build
 ```
+
+The answers are written by an AI model. Create a free key at https://console.groq.com/keys and set `GROQ_API_KEY` in `.env`. Gemini and a local Ollama also work: set `LLM_PROVIDER` (see `.env.example`).
 
 - App: http://localhost:8080
 - API health: http://localhost:4000/api/health

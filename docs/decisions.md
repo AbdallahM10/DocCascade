@@ -62,3 +62,20 @@ Engineering choices:
 - **The model is part of the Docker image and loaded at startup**: no internet needed at run time, and no user waits for it.
 - **Docker builds keep pip downloads in a cache mount** and reuse `search/model-cache/` when it has the model: rebuilding on a slow connection does not download everything again.
 - **A search in an empty workspace is logged with no telemetry**: the dashboard (Step 6) must leave these out, because no search ran.
+
+## Step 5: Answers with sources
+
+- **Groq with `openai/gpt-oss-20b` is the default model**: the planned `llama-3.1-8b-instant` was retired by Groq in August 2026, and this is the replacement Groq recommends (https://console.groq.com/docs/deprecations). Model names are env vars, because free models change often.
+- **One client for Groq, Gemini and Ollama**: all three accept the OpenAI chat format, so only the address, key and model name differ. The rest of the app sees only `LlmProvider`.
+- **The search runs before the stream starts**: problems such as "search is down" are then normal HTTP errors, and only the model can fail in the middle of a stream.
+- **If no passage is found, the model is not called**: with nothing to read, it could only invent an answer.
+- **Citations are checked by code, not trusted**: numbers that match no passage are removed, and any form of "not found" becomes the exact sentence with no sources.
+- **The highlighted words are chosen by code**: the one to three sentences of the passage that share the most words with the claim. Asking the model to quote would be slower, and it could misquote. Limit: when the answer is in another language than the document, the whole passage is highlighted.
+- **The highlight is found by comparing letters and digits only**: PyMuPDF (extraction) and pdf.js (display) disagree on spaces, hyphens and joined letters. If the text is still not found, the quote stays visible above the page.
+- **Word files show the passage as text**: browsers cannot display .docx, and converting to PDF would need LibreOffice.
+- **Messages are saved only when the answer is complete**: a failed or stopped answer leaves nothing half-finished.
+- **Conversations are private to their author**, and closed to people removed from the workspace.
+- **Each question is searched on its own**: earlier messages are not sent to the model, so "and for children?" does not work as a follow-up. Rewriting follow-ups with the model is a possible extra after the MVP.
+- **The search panel from Step 4 was replaced by the chat**, along with its `POST /search` route.
+- **`fetch` instead of `EventSource` in the browser**: `EventSource` can only send GET requests, and a question belongs in a POST body.
+- **The "legacy" build of pdf.js**: the normal one failed to open PDFs in Chrome 123 (early 2024). Not every visitor has the newest browser.
