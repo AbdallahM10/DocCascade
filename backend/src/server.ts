@@ -2,6 +2,8 @@ import { env } from './config/env.js';
 import { createApp } from './app.js';
 import { connectDb, disconnectDb, pingDb } from './lib/db.js';
 import { SearchClient } from './lib/searchClient.js';
+import { createLlm } from './llm/index.js';
+import { ChatService } from './services/chat.js';
 import { DocumentService } from './services/documents.js';
 
 async function main(): Promise<void> {
@@ -24,7 +26,7 @@ async function main(): Promise<void> {
       authRateLimit: env.AUTH_RATE_LIMIT,
     },
     documents,
-    search,
+    chat: new ChatService(search, createLlm(env)),
     trustProxyHops: env.TRUST_PROXY_HOPS,
   });
   const server = app.listen(env.PORT, () => {

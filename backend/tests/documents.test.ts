@@ -140,6 +140,18 @@ describe('downloading', () => {
   });
 });
 
+describe('reading one passage', () => {
+  it('returns its text to members only, and only through its own document', async () => {
+    const [id, other] = [await uploadFile(), await uploadFile()];
+    await waitForStatus(id, 'ready');
+    await waitForStatus(other, 'ready');
+    const res = await member.agent.get(`/api/documents/${id}/passages/${id}_1`).expect(200);
+    expect(res.body.passage).toEqual({ text: 'Two.', page: 2, heading: null });
+    await outsider.agent.get(`/api/documents/${id}/passages/${id}_1`).expect(404);
+    await member.agent.get(`/api/documents/${id}/passages/${other}_1`).expect(404);
+  });
+});
+
 describe('deleting', () => {
   it('removes the document, its chunks, its file and its index entry', async () => {
     const id = await uploadFile();

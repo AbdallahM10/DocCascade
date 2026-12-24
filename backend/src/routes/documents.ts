@@ -7,6 +7,7 @@ import { detectMimeType, PDF_MIME } from '../lib/fileType.js';
 import { objectIdSchema } from '../lib/validation.js';
 import { currentUser } from '../middleware/auth.js';
 import { requireMember, workspaceAccess } from '../middleware/workspaceAccess.js';
+import { ChunkModel } from '../models/chunk.js';
 import { DocumentModel, type DocumentRecord } from '../models/document.js';
 import { MembershipModel } from '../models/membership.js';
 import type { DocumentService } from '../services/documents.js';
@@ -66,20 +67,23 @@ export function workspaceDocumentsRouter(documents: DocumentService): Router {
   return router;
 }
 
-/** GET /documents/:docId/file, for the source viewer and downloads. */
+/** The document, if it exists and the user belongs to its workspace. Otherwise 404. */
+async function findReadableDocument(id: unknown, userId: string) {
+  const docId = objectIdSchema.safeParse(id);
+  const document = docId.success ? await DocumentModel.findById(docId.data) : null;
+  const isMember =
+    document !== null &&
+    (await MembershipModel.exists({ workspaceId: document.workspaceId, userId }));
+  if (!document || !isMember) throw new HttpError(404, 'Document not found');
+  return document;
+}
+
+/** Routes under /documents, for the source viewer and downloads. */
 export function documentFilesRouter(): Router {
   const router = Router();
 
   router.get('/:docId/file', async (req, res, next) => {
-    const docId = objectIdSchema.safeParse(req.params.docId);
-    const document = docId.success ? await DocumentModel.findById(docId.data) : null;
-    const isMember =
-      document !== null &&
-      (await MembershipModel.exists({
-        workspaceId: document.workspaceId,
-        userId: currentUser(req).id,
-      }));
-    if (!document || !isMember) throw new HttpError(404, 'Document not found');
+    const document = await findReadableDocument(req.params.docId, currentUser(req).id);
 
     // PDFs open in the browser; Word files download.
     const disposition = document.mimeType === PDF_MIME ? 'inline' : 'attachment';
@@ -97,6 +101,14 @@ export function documentFilesRouter(): Router {
     file.on('error', next);
     res.on('close', () => file.destroy());
     file.pipe(res);
+  });
+
+  // Browsers cannot display Word files, so the viewer shows the text of the passage instead.
+  router.get('/:docId/passages/:chunkId', async (req, res) => {
+    const document = await findReadableDocument(req.params.docId, currentUser(req).id);
+    const chunk = await ChunkModel.findOne({ _id: req.params.chunkId, documentId: document._id });
+    if (!chunk) throw new HttpError(404, 'Passage not found');
+    res.json({ passage: { text: chunk.text, page: chunk.page, heading: chunk.heading } });
   });
 
   return router;

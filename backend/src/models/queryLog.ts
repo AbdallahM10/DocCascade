@@ -8,7 +8,7 @@ export interface QueryLog {
   route: SearchResult['route'];
   /** What the router saw. Null when the workspace had no documents. */
   routerTelemetry: SearchResult['telemetry'];
-  /** `llmMs` is filled when an answer is written (Step 5). */
+  /** `llmMs` is added when the answer is finished. */
   timings: SearchResult['timings'] & { llmMs: number | null };
   topChunkIds: string[];
   createdAt: Date;

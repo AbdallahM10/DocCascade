@@ -4,6 +4,8 @@ import { createApp, type AppDeps } from '../../src/app.js';
 import type { SearchService } from '../../src/lib/searchClient.js';
 import { MembershipModel } from '../../src/models/membership.js';
 import { UserModel } from '../../src/models/user.js';
+import type { LlmProvider } from '../../src/llm/provider.js';
+import { ChatService } from '../../src/services/chat.js';
 import { DocumentService } from '../../src/services/documents.js';
 
 export const TEST_SECRET = 'test-secret-that-is-at-least-32-chars-long';
@@ -27,12 +29,21 @@ export const noopSearch: SearchService = {
   }),
 };
 
+/** A model that always gives the same answer, split into small tokens. */
+export function fakeLlm(answer: string): LlmProvider {
+  return {
+    async *generateStream() {
+      for (const token of answer.match(/.{1,5}/gs) ?? []) yield token;
+    },
+  };
+}
+
 export function testApp(overrides: Partial<AppDeps> = {}) {
   return createApp({
     health: { pingDb: async () => true, pingSearch: async () => true },
     auth: { jwtSecret: TEST_SECRET, cookieSecure: false, authRateLimit: 1000 },
     documents: new DocumentService(noopSearch),
-    search: noopSearch,
+    chat: new ChatService(noopSearch, fakeLlm('Hello.')),
     trustProxyHops: 0,
     ...overrides,
   });

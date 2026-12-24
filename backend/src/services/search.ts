@@ -21,6 +21,8 @@ export interface WorkspaceSearch {
   route: SearchResult['route'];
   searchMs: number;
   passages: Passage[];
+  /** The QueryLog record, so the time of the answer can be added later. */
+  logId: Types.ObjectId;
 }
 
 /** Searches one workspace, loads the passages from MongoDB and logs the query. */
@@ -41,7 +43,7 @@ export async function searchWorkspace(
     workspaceId,
     result.results.map((r) => r.chunkId),
   );
-  await QueryLogModel.create({
+  const log = await QueryLogModel.create({
     workspaceId,
     query,
     route: result.route,
@@ -49,7 +51,12 @@ export async function searchWorkspace(
     timings: result.timings,
     topChunkIds: passages.map((p) => p.chunkId),
   });
-  return { route: result.route, searchMs: result.timings.totalSearchMs, passages };
+  return {
+    route: result.route,
+    searchMs: result.timings.totalSearchMs,
+    passages,
+    logId: log._id,
+  };
 }
 
 /**
