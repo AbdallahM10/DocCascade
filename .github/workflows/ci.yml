@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27018:27017'] # same port as docker-compose.yml, which the tests expect
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx prettier --check "src/**/*.ts" "tests/**/*.ts"
+      - run: npm run typecheck
+      - run: npm test
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx prettier --check "src/**/*.{ts,tsx,css}"
+      - run: npm test
+      - run: npm run build # also checks the types
+
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: search
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: search/requirements*.txt
+      # CPU-only PyTorch, as in the Dockerfile: the default package adds gigabytes of GPU libraries.
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+
+  # Starts the whole app from a fresh clone and checks that the services can talk to each other.
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [backend, frontend, search]
+    env:
+      INTERNAL_API_KEY: ci-only-internal-key-0123456789abcdef
+      JWT_SECRET: ci-only-jwt-secret-0123456789abcdef0123456789
+      GROQ_API_KEY: not-a-real-key
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --detach --wait --wait-timeout 180
+      - name: Check the app through nginx
+        run: |
+          curl --fail --silent --show-error http://localhost:8080/ > /dev/null
+          curl --fail --silent --show-error http://localhost:8080/api/health
+      - name: Show the logs
+        if: failure()
+        run: docker compose logs --tail 100
