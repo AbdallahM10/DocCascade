@@ -182,3 +182,26 @@ export function uploadDocument(
     xhr.send(form);
   });
 }
+
+// ---- Search ----
+
+export interface Passage {
+  chunkId: string;
+  documentId: string;
+  fileName: string;
+  page: number | null;
+  heading: string | null;
+  text: string;
+}
+
+export interface SearchResponse {
+  /** EARLY_EXIT: the fast search was enough. ESCALATE: the full search ran. */
+  route: 'EARLY_EXIT' | 'ESCALATE';
+  searchMs: number;
+  passages: Passage[];
+}
+
+export const searchDocuments = (workspaceId: string, query: string) =>
+  request<SearchResponse>(`/workspaces/${encodeURIComponent(workspaceId)}/search`, 'POST', {
+    query,
+  });

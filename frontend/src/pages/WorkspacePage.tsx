@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router';
 import DocumentsPanel from '../components/DocumentsPanel';
+import SearchPanel from '../components/SearchPanel';
 import { ErrorMessage, Loading } from '../components/ui';
 import { useWorkspace } from '../lib/useWorkspace';
 
@@ -28,7 +29,8 @@ export default function WorkspacePage() {
       <p className="mt-1 text-sm text-slate-600">
         {members.length} {members.length === 1 ? 'member' : 'members'}
       </p>
-      <div className="mt-8">
+      <div className="mt-8 space-y-10">
+        <SearchPanel workspaceId={workspace.id} />
         <DocumentsPanel workspaceId={workspace.id} />
       </div>
     </>
