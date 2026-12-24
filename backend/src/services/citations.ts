@@ -4,6 +4,8 @@ import type { Passage } from './search.js';
 
 const CITATION = /\[(\d+(?:\s*,\s*\d+)*)\]/g;
 const MAX_SNIPPET_SENTENCES = 3;
+/** Share of the answer's words a passage must contain to be used when the model cites nothing. */
+const MIN_SUPPORT = 0.6;
 
 export interface FinishedAnswer {
   content: string;
@@ -26,7 +28,7 @@ export function finishAnswer(raw: string, passages: Passage[]): FinishedAnswer {
 
   const cited = new Set<number>();
   // "[1, 9]" becomes "[1]" when there is no passage 9: a citation must always lead somewhere.
-  const content = text
+  let content = text
     .replace(CITATION, (_match, list: string) => {
       const valid = list
         .split(',')
@@ -36,6 +38,14 @@ export function finishAnswer(raw: string, passages: Passage[]): FinishedAnswer {
       return valid.map((n) => `[${n}]`).join('');
     })
     .trim();
+
+  if (cited.size === 0) {
+    const number = findSupport(content, passages);
+    if (number !== null) {
+      content += ` [${number}]`;
+      cited.add(number);
+    }
+  }
 
   const citations = [...cited]
     .sort((a, b) => a - b)
@@ -49,12 +59,32 @@ export function finishAnswer(raw: string, passages: Passage[]): FinishedAnswer {
   return { content, citations };
 }
 
-/** The sentences of the answer that cite this passage. */
+/** The passage that clearly contains the answer, for when the model forgot to cite it. */
+function findSupport(answer: string, passages: Passage[]): number | null {
+  const wanted = [...words(answer)];
+  let best = { number: 0, share: 0 };
+  passages.forEach((passage, i) => {
+    const found = words(passage.text);
+    const share = wanted.filter((word) => found.has(word)).length / Math.max(1, wanted.length);
+    if (share > best.share) best = { number: i + 1, share };
+  });
+  return best.share >= MIN_SUPPORT ? best.number : null;
+}
+
+/**
+ * The sentences of the answer that this passage supports. Models often write several sentences
+ * and cite once at the end, so sentences without a citation belong to the next one.
+ */
 function claimsFor(content: string, number: number): string {
-  return content
-    .split(/(?<=[.!?؟。]\s*(?:\[\d+\]\s*)*)(?=\s+[^\s[])|\n+/)
-    .filter((sentence) => sentence.includes(`[${number}]`))
-    .join(' ');
+  const claims: string[] = [];
+  let uncited: string[] = [];
+  for (const sentence of content.split(/(?<=[.!?؟。]\s*(?:\[\d+\]\s*)*)(?=\s+[^\s[])|\n+/)) {
+    uncited.push(sentence);
+    if (!/\[\d+\]/.test(sentence)) continue;
+    if (sentence.includes(`[${number}]`)) claims.push(...uncited);
+    uncited = [];
+  }
+  return claims.join(' ');
 }
 
 /**

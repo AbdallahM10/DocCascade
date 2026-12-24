@@ -162,6 +162,7 @@ export default function ChatPanel({ workspaceId }: { workspaceId: string }) {
               <Answer
                 text={turn.text}
                 citations={[]}
+                writing
                 route={turn.found?.route ?? null}
                 searchMs={turn.found?.searchMs ?? null}
                 onOpen={setOpened}

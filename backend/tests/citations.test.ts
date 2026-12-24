@@ -51,6 +51,24 @@ describe('finishAnswer', () => {
       'Needles go in the yellow container.',
     ]);
   });
+
+  it('adds a forgotten citation only when a passage clearly contains the answer', () => {
+    const forgotten = finishAnswer('Call the physician.', passages);
+    expect(forgotten.content).toBe('Call the physician. [2]');
+    expect(forgotten.citations.map((c) => c.chunkId)).toEqual([passages[1]?.chunkId]);
+
+    const unsupported = finishAnswer('Give 500 mg of paracetamol to the child.', passages);
+    expect(unsupported.citations).toEqual([]);
+  });
+
+  it('covers all the sentences before a single citation at the end', () => {
+    const text = 'Request leave two weeks in advance. Managers reply within three days. Bye.';
+    const answer = 'Request leave two weeks in advance. Managers reply within three days. [1]';
+    const { citations } = finishAnswer(answer, [passage(text, 1)]);
+    expect(citations[0]?.snippet).toBe(
+      'Request leave two weeks in advance. Managers reply within three days.',
+    );
+  });
 });
 
 describe('findSnippet', () => {

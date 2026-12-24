@@ -45,12 +45,12 @@ function openStream() {
   };
 }
 
-function setup(chat: () => Response, conversations: unknown[] = []) {
+function setup(chat: () => Response, conversations: unknown[] = [], messages: unknown[] = saved) {
   const fetchMock = vi.fn<typeof fetch>(async (input) => {
     const url = String(input);
     if (url.endsWith('/chat')) return chat();
     if (url.endsWith('/conversations')) return json({ conversations });
-    if (url.endsWith('/messages')) return json({ messages: saved });
+    if (url.endsWith('/messages')) return json({ messages });
     if (url.includes('/passages/')) {
       return json({ passage: { text: 'Before. Stop the drug at once. After.' } });
     }
@@ -135,6 +135,16 @@ describe('asking', () => {
 });
 
 describe('saved conversations', () => {
+  it('warns about an answer without a source, but not about "not found"', async () => {
+    const plain = { ...answer, citations: [], route: 'ESCALATE', searchMs: 20 };
+    const notFound = { ...plain, id: 'm3', content: "I couldn't find this in your documents." };
+    const messages = [{ ...plain, content: 'Something.' }, notFound];
+    setup(() => json({}), [{ id: 'c1', title: 'Old' }], messages);
+    fireEvent.change(await screen.findByLabelText('Conversation'), { target: { value: 'c1' } });
+    expect(await screen.findByText(/couldn't find this/)).toBeInTheDocument();
+    expect(screen.getAllByText(/gave no source/)).toHaveLength(1);
+  });
+
   it('opens one, shows a Word passage, and continues it', async () => {
     const stream = openStream();
     const fetchMock = setup(() => stream.response, [{ id: 'c1', title: 'Allergy?' }]);

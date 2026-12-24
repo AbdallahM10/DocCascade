@@ -31,17 +31,22 @@ function RouteLabel({ route, searchMs }: { route: SearchRoute; searchMs: number 
 const describe = (citation: Citation) =>
   [citation.fileName, sourcePlace(citation)].filter(Boolean).join(', ');
 
+/** Must match NOT_FOUND_ANSWER in the backend. It needs no source. */
+const NOT_FOUND_ANSWER = "I couldn't find this in your documents.";
+
 interface AnswerProps {
   text: string;
   /** Empty while the answer is being written: they are known at the end. */
   citations: Citation[];
   route: SearchRoute | null;
   searchMs: number | null;
+  /** The answer is still being written. */
+  writing?: boolean;
   onOpen: (citation: Citation) => void;
 }
 
 /** An answer whose [1] marks are buttons that open the source. */
-export function Answer({ text, citations, route, searchMs, onOpen }: AnswerProps) {
+export function Answer({ text, citations, route, searchMs, writing, onOpen }: AnswerProps) {
   const parts = text.split(/\[(\d+)\]/); // odd positions are citation numbers
   return (
     <div className="max-w-[95%] space-y-3 rounded-lg border border-slate-200 bg-white px-4 py-3">
@@ -78,6 +83,11 @@ export function Answer({ text, citations, route, searchMs, onOpen }: AnswerProps
             </li>
           ))}
         </ul>
+      )}
+      {!writing && citations.length === 0 && text !== NOT_FOUND_ANSWER && (
+        <p className="text-sm text-amber-800">
+          The AI gave no source for this answer. Check it in your documents.
+        </p>
       )}
       {route && searchMs !== null && <RouteLabel route={route} searchMs={searchMs} />}
     </div>
