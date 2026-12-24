@@ -58,7 +58,7 @@ export function testApp(overrides: Partial<AppDeps> = {}) {
 export async function connectTestDb(name: string): Promise<void> {
   const uri = process.env.MONGO_TEST_URI ?? 'mongodb://127.0.0.1:27018';
   await mongoose.connect(uri, {
-    dbName: `docmind_test_${name}_${process.pid}`,
+    dbName: `doccascade_test_${name}_${process.pid}`,
     serverSelectionTimeoutMS: 5000,
   });
   // Wait for the unique indexes: the duplicate checks depend on them.

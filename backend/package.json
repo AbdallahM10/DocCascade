@@ -1,8 +1,8 @@
 {
-  "name": "docmind-backend",
+  "name": "doccascade-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "DocMind API: auth, workspaces, uploads, chat streaming",
+  "description": "DocCascade API: auth, workspaces, uploads, chat streaming",
   "type": "module",
   "main": "dist/server.js",
   "scripts": {

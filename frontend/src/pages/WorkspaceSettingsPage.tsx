@@ -38,7 +38,7 @@ function AddMemberForm({ workspaceId }: { workspaceId: string }) {
         type="email"
         autoComplete="off"
         required
-        hint="They need a DocMind account first."
+        hint="They need a DocCascade account first."
         error={emailError}
       />
       <div>

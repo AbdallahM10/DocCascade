@@ -15,7 +15,7 @@ import { useWorkspace } from '../lib/useWorkspace';
 const ROUTE_NAMES: Record<SearchRoute, string> = { EARLY_EXIT: 'Fast', ESCALATE: 'Full' };
 
 const METHODS = [
-  { key: 'cascade', name: 'DocMind', detail: 'the router decides' },
+  { key: 'cascade', name: 'DocCascade', detail: 'the router decides' },
   { key: 'full', name: 'Full search always', detail: 'keywords + meaning' },
   { key: 'dense', name: 'Normal RAG', detail: 'meaning only' },
   { key: 'fast', name: 'Keywords only', detail: 'BM25' },

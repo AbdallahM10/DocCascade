@@ -5,7 +5,7 @@
 - dense: search by meaning only, as in most RAG apps
 - fast: keyword search (BM25) only
 - full: both, fused, for every question
-- cascade: the router decides (what DocMind does)
+- cascade: the router decides (what DocCascade does)
 
 The `test` questions were not used to choose the thresholds, so they are the fair result.
 """

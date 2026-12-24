@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     internal_api_key: str = "change-me-internal-key"
     data_dir: str = "data"
 
-    # Router thresholds, chosen by `python -m app.eval.calibrate` on DocMind's own test set.
+    # Router thresholds, chosen by `python -m app.eval.calibrate` on DocCascade's own test set.
     # The research values (24, 4, 3.5) were tuned on benchmarks with other score scales.
     router_tau_high: float = 60.0
     router_tau_gap: float = 1.0

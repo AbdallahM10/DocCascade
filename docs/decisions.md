@@ -24,7 +24,7 @@ One line per important choice and why.
 - **MongoDB and API ports are bound to 127.0.0.1**: the local database has no password, so other machines on the network must not reach it.
 - **No CORS setup**: the browser always uses one origin (Vite proxy in dev, nginx in Docker).
 - **Docker health checks use `127.0.0.1`, not `localhost`**: in Alpine images `localhost` can resolve to IPv6 first, and nginx listens on IPv4 only.
-- **DocMind's MongoDB uses host port 27018**: the default 27017 is often taken by a MongoDB installed on the PC, and dev or tests would then silently use the wrong database.
+- **DocCascade's MongoDB uses host port 27018**: the default 27017 is often taken by a MongoDB installed on the PC, and dev or tests would then silently use the wrong database.
 
 ## Step 3: upload and indexing
 
@@ -50,7 +50,7 @@ The search is adapted from the Cascaded Blended RAG research (Ali Omar, Abdallah
 - **Each passage is embedded in up to three pieces**: MiniLM reads about 200 words and ignores the rest, but our passages have about 300.
 - **English stop words are removed from the question for BM25 and the router**: in a small collection, words like "what" can look rare and mislead both.
 - **An early exit also needs coverage**: the best passage must contain at least 70% of the question's words, weighted by rarity. A missing important word often means a synonym, which only the search by meaning finds. A wrong early exit can hide the answer; a needless full search costs little.
-- **The research thresholds are only starting values**: score scales depend on the documents, and the change of IDF moves them too. Step 6 calibrates them on DocMind's own test set.
+- **The research thresholds are only starting values**: score scales depend on the documents, and the change of IDF moves them too. Step 6 calibrates them on DocCascade's own test set.
 - **SPLADE is not implemented yet**: it is the slowest part and too heavy for the free demo host. The fusion accepts any number of rankings, so it can be added later.
 
 Engineering choices:
@@ -122,3 +122,4 @@ Engineering choices:
 - **CI starts the whole app from a fresh clone** after the tests: this catches files that exist only on the developer's PC.
 - **Diagrams are written in Mermaid**: GitHub draws them, and they can be changed like text.
 - **A known miss is in the README's limits**: for "When should alcohol-based hand rub be used for decontaminating hands?", the right passage was 12th by keywords, 4th by meaning and 8th after merging, so neither route sends it to the model. It was not tuned away, because one question is not enough to change the search.
+- **Renamed from DocMind to DocCascade before publishing**: thousands of GitHub repositories already use the first name, and the new one points to the cascaded search. The database and the Docker project keep the old name `docmind`, so existing data still works.

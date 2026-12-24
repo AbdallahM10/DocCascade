@@ -35,7 +35,7 @@ async function main(): Promise<void> {
     trustProxyHops: env.TRUST_PROXY_HOPS,
   });
   const server = app.listen(env.PORT, () => {
-    console.log(`DocMind API listening on port ${env.PORT}`);
+    console.log(`DocCascade API listening on port ${env.PORT}`);
   });
 
   const shutdown = (): void => {

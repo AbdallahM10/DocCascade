@@ -40,7 +40,7 @@ export default function PublicPage() {
           <PublicChat key={token} token={token} />
           <p className="mt-6 text-xs text-slate-500">
             Do not type personal information. Questions are recorded and sent to an AI service. Each
-            question is answered on its own, without the earlier ones. Made with DocMind.
+            question is answered on its own, without the earlier ones. Made with DocCascade.
           </p>
         </>
       )}

@@ -1,7 +1,7 @@
 import type { CookieOptions, Response } from 'express';
 import jwt from 'jsonwebtoken';
 
-export const SESSION_COOKIE = 'docmind_session';
+export const SESSION_COOKIE = 'doccascade_session';
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
 
 export interface SessionConfig {

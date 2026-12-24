@@ -27,7 +27,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
   return (
     <main className="mx-auto max-w-sm px-4 py-16">
-      <p className="text-lg font-semibold tracking-tight text-indigo-700">DocMind</p>
+      <p className="text-lg font-semibold tracking-tight text-indigo-700">DocCascade</p>
       <h1 className="mt-6 text-2xl font-semibold tracking-tight">
         {isRegister ? 'Create your account' : 'Log in'}
       </h1>
@@ -69,7 +69,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </Button>
       </form>
       <p className="mt-6 text-sm text-slate-600">
-        {isRegister ? 'Already have an account? ' : 'New to DocMind? '}
+        {isRegister ? 'Already have an account? ' : 'New to DocCascade? '}
         <Link
           to={isRegister ? '/login' : '/register'}
           state={location.state}

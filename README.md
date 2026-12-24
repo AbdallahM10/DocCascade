@@ -1,8 +1,8 @@
-# DocMind
+# DocCascade
 
 **Ask questions about your team's documents. Get a short answer, the source file, and the exact page with the passage highlighted.**
 
-If the documents do not contain the answer, DocMind is built to say so instead of guessing.
+If the documents do not contain the answer, DocCascade is built to say so instead of guessing.
 
 ![Asking a question, opening the highlighted source, then asking something the documents do not cover](docs/images/demo.gif)
 
@@ -10,7 +10,7 @@ If the documents do not contain the answer, DocMind is built to say so instead o
 
 ## The problem
 
-Rules and procedures sit in long PDF and Word files. Searching with Ctrl+F needs the exact word, and a general chatbot can invent an answer. DocMind answers only from the team's own files and shows where each answer comes from, so a person can check it in one click.
+Rules and procedures sit in long PDF and Word files. Searching with Ctrl+F needs the exact word, and a general chatbot can invent an answer. DocCascade answers only from the team's own files and shows where each answer comes from, so a person can check it in one click.
 
 ## What it does
 
@@ -26,7 +26,7 @@ Rules and procedures sit in long PDF and Word files. Searching with Ctrl+F needs
 
 ## What makes it different: Cascaded Blended RAG
 
-RAG means that a program first searches the documents, then gives the best passages to an AI model that writes the answer. Most RAG apps run the same expensive search for every question. DocMind starts with a cheap keyword search and runs the expensive one only when it is needed. The idea comes from my own research project, adapted here for a real application.
+RAG means that a program first searches the documents, then gives the best passages to an AI model that writes the answer. Most RAG apps run the same expensive search for every question. DocCascade starts with a cheap keyword search and runs the expensive one only when it is needed. The idea comes from my own research project, adapted here for a real application.
 
 ```mermaid
 flowchart LR
@@ -50,11 +50,11 @@ The code is in [router.py](search/app/retrieval/router.py), [engine.py](search/a
 
 ## Measured results
 
-Measured with DocMind's own code on 20 test questions about [six public US government guides](docs/sample-docs/SOURCES.md) (342 pages, 699 passages). These questions were not used to tune the router.
+Measured with DocCascade's own code on 20 test questions about [six public US government guides](docs/sample-docs/SOURCES.md) (342 pages, 699 passages). These questions were not used to tune the router.
 
 | Method | Recall@5 | MRR@10 | Mean search time | Fast route |
 |---|---|---|---|---|
-| **DocMind (router decides)** | 0.85 | 0.74 | 10.2 ms | 35% |
+| **DocCascade (router decides)** | 0.85 | 0.74 | 10.2 ms | 35% |
 | Full search always (BM25 + dense) | 0.85 | 0.74 | 16.0 ms |  |
 | Dense only (normal RAG) | 0.95 | 0.69 | 16.0 ms |  |
 | BM25 only | 0.75 | 0.60 | 0.3 ms |  |

@@ -1,7 +1,7 @@
 [project]
-name = "docmind-search"
+name = "doccascade-search"
 version = "0.1.0"
-description = "DocMind search service: extraction, chunking, indexing and cascaded blended search"
+description = "DocCascade search service: extraction, chunking, indexing and cascaded blended search"
 requires-python = ">=3.12"
 
 [tool.ruff]

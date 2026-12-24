@@ -1,6 +1,6 @@
 # Sample documents
 
-Used by the search evaluation (`search/app/eval/`) and for trying the app. All six are official publications of the United States government, downloaded on 2026-12-24 without changes. Works of the U.S. government are not protected by copyright in the United States (17 U.S.C. § 105). They are included here as test data. This does not mean that these agencies endorse DocMind.
+Used by the search evaluation (`search/app/eval/`) and for trying the app. All six are official publications of the United States government, downloaded on 2026-12-24 without changes. Works of the U.S. government are not protected by copyright in the United States (17 U.S.C. § 105). They are included here as test data. This does not mean that these agencies endorse DocCascade.
 
 | File | Title | Source |
 |---|---|---|

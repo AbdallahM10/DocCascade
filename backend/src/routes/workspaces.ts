@@ -81,7 +81,10 @@ export function workspacesRouter(): Router {
     const { workspaceId } = workspaceAccess(req);
     const user = await UserModel.findOne({ email });
     if (!user) {
-      throw new HttpError(404, 'No DocMind account uses this email. Ask them to register first.');
+      throw new HttpError(
+        404,
+        'No DocCascade account uses this email. Ask them to register first.',
+      );
     }
     try {
       await MembershipModel.create({ workspaceId, userId: user._id, role });

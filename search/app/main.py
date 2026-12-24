@@ -1,4 +1,4 @@
-"""DocMind search service: extraction, chunking, indexing and cascaded search."""
+"""DocCascade search service: extraction, chunking, indexing and cascaded search."""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -35,7 +35,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="DocMind search service", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="DocCascade search service", version="0.1.0", lifespan=lifespan)
 
 # Every route on this router needs the X-Internal-Key header.
 internal = APIRouter(dependencies=[Depends(require_internal_key)])

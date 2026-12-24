@@ -1,3 +1,4 @@
+# The first name of the project. Kept, because Docker finds the existing data volumes by this name.
 name: docmind
 
 services:
