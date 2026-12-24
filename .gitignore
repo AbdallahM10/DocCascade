@@ -20,6 +20,8 @@ __pycache__/
 
 # Data: uploads, indexes, model weights
 search/data/
+search/model-cache/*
+!search/model-cache/.gitkeep
 backend/uploads/
 uploads/
 *.faiss
