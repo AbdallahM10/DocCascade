@@ -30,7 +30,7 @@ function renderAt(path: string) {
   );
 }
 
-function workspaceReply(role: 'admin' | 'member'): Reply {
+function workspaceReply(role: 'admin' | 'member', publicToken: string | null = null): Reply {
   return [
     200,
     {
@@ -39,6 +39,7 @@ function workspaceReply(role: 'admin' | 'member'): Reply {
         { ...nour, role: 'admin', isOwner: true },
         { ...sami, role: 'member', isOwner: false },
       ],
+      publicToken,
     },
   ];
 }
@@ -131,6 +132,22 @@ describe('workspace settings', () => {
     );
   });
 
+  it('lets an admin turn on the public page and shows its link', async () => {
+    const routes: Record<string, Reply> = {
+      'GET /api/auth/me': [200, { user: nour }],
+      'GET /api/workspaces/w1': workspaceReply('admin'),
+      'PUT /api/workspaces/w1/public-link': [200, { publicToken: 'abc' }],
+    };
+    mockApi(routes);
+    renderAt('/workspaces/w1/settings');
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn on' }));
+    routes['GET /api/workspaces/w1'] = workspaceReply('admin', 'abc');
+    expect(await screen.findByLabelText('Public link')).toHaveValue(
+      `${window.location.origin}/public/abc`,
+    );
+    expect(screen.getByRole('button', { name: 'Turn off' })).toBeEnabled();
+  });
+
   it('hides the controls from a member', async () => {
     mockApi({
       'GET /api/auth/me': [200, { user: sami }],
@@ -139,5 +156,44 @@ describe('workspace settings', () => {
     renderAt('/workspaces/w1/settings');
     expect(await screen.findByText(/Only workspace admins/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add member' })).not.toBeInTheDocument();
+  });
+});
+
+describe('public page', () => {
+  it('answers without a login, and names the source without a link', async () => {
+    const source = { number: 1, fileName: 'hours.pdf', page: 3, heading: null };
+    const answer = {
+      route: 'EARLY_EXIT',
+      searchMs: 1,
+      content: 'At nine [1].',
+      citations: [source],
+    };
+    const messages = [
+      { id: 'm1', role: 'user', content: 'When?', citations: [], route: null, searchMs: null },
+      { id: 'm2', role: 'assistant', ...answer },
+    ];
+    const done = JSON.stringify({ conversationId: null, messages });
+    const fetchMock = vi.fn(async (url: string) =>
+      url.endsWith('/chat')
+        ? new Response(`event: done\ndata: ${done}\n\n`)
+        : new Response(JSON.stringify({ workspace: { name: 'City Hospital' } })),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    renderAt('/public/abc');
+    expect(await screen.findByRole('heading', { name: 'Ask City Hospital' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Question'), { target: { value: 'When?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    expect(await screen.findByText('1. hours.pdf, page 3')).toBeInTheDocument();
+    expect(screen.getByText('When?')).toBeInTheDocument();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/api/public/abc',
+      '/api/public/abc/chat',
+    ]);
+  });
+
+  it('says when the link does not work', async () => {
+    mockApi({ 'GET /api/public/old': [404, { error: 'This page was turned off' }] });
+    renderAt('/public/old');
+    expect(await screen.findByRole('alert')).toHaveTextContent('turned off');
   });
 });

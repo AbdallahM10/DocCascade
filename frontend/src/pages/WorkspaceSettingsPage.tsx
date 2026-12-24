@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
+import PublicLinkCard from '../components/PublicLinkCard';
 import { Button, ErrorMessage, Loading, RoleBadge, TextField } from '../components/ui';
 import { addMember, ApiError, removeMember, type Member, type Role } from '../lib/api';
 import { useWorkspace, workspaceKey } from '../lib/useWorkspace';
@@ -119,11 +120,14 @@ export default function WorkspaceSettingsPage() {
       <Link to={`/workspaces/${id}`} className="text-sm text-indigo-700 hover:underline">
         ← {data.workspace.name}
       </Link>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">Members</h1>
+      <h1 className="mt-2 text-2xl font-semibold tracking-tight">Members and access</h1>
       {data.workspace.role === 'admin' ? (
         <div className="mt-6 grid items-start gap-6 md:grid-cols-[2fr_1fr]">
           <MemberList workspaceId={id} members={data.members} />
-          <AddMemberForm workspaceId={id} />
+          <div className="space-y-6">
+            <AddMemberForm workspaceId={id} />
+            <PublicLinkCard workspaceId={id} token={data.publicToken ?? null} />
+          </div>
         </div>
       ) : (
         <p className="mt-6 text-sm text-slate-600">Only workspace admins can manage members.</p>

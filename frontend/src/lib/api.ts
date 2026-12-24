@@ -121,6 +121,8 @@ export interface WorkspaceDetails {
   workspace: Workspace;
   /** Empty for visitors, who may not see the team. */
   members: Member[];
+  /** Admins only. Null when the public page is off. */
+  publicToken?: string | null;
 }
 
 export const fetchWorkspaces = async () =>
@@ -137,6 +139,19 @@ export const addMember = (id: string, input: { email: string; role: Role }) =>
 
 export const removeMember = (id: string, userId: string) =>
   request<void>(`/workspaces/${encodeURIComponent(id)}/members/${userId}`, 'DELETE');
+
+const publicLinkPath = (id: string) => `/workspaces/${encodeURIComponent(id)}/public-link`;
+
+export const turnOnPublicPage = (id: string) =>
+  request<{ publicToken: string }>(publicLinkPath(id), 'PUT');
+
+export const turnOffPublicPage = (id: string) => request<void>(publicLinkPath(id), 'DELETE');
+
+// ---- Public page (no login) ----
+
+export const fetchPublicPage = async (token: string) =>
+  (await request<{ workspace: { name: string } }>(`/public/${encodeURIComponent(token)}`))
+    .workspace;
 
 // ---- Documents ----
 
@@ -257,7 +272,8 @@ export interface SourcesEvent {
 }
 
 export interface FinishedTurn {
-  conversationId: string;
+  /** Null on the public page, where nothing is saved. */
+  conversationId: string | null;
   messages: Message[];
 }
 
@@ -270,14 +286,17 @@ export const fetchConversations = async (workspaceId: string) =>
 export const fetchMessages = async (conversationId: string) =>
   (await request<{ messages: Message[] }>(`/conversations/${conversationId}/messages`)).messages;
 
+export const workspaceChatPath = (workspaceId: string) => `${workspacePath(workspaceId)}/chat`;
+export const publicChatPath = (token: string) => `/public/${encodeURIComponent(token)}/chat`;
+
 /** Asks a question. The callbacks run while the answer is being written. */
 export async function askQuestion(
-  workspaceId: string,
+  path: string,
   input: { question: string; conversationId?: string },
   callbacks: { onSources: (event: SourcesEvent) => void; onToken: (text: string) => void },
   signal: AbortSignal,
 ): Promise<FinishedTurn> {
-  const res = await send(`${workspacePath(workspaceId)}/chat`, 'POST', input, signal);
+  const res = await send(path, 'POST', input, signal);
   if (!res.ok || !res.body) throw await toApiError(res);
   try {
     for await (const { event, data } of readEvents(res.body)) {

@@ -1,41 +1,24 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import {
-  askQuestion,
   fetchConversations,
   fetchMessages,
+  workspaceChatPath,
   type Citation,
+  type FinishedTurn,
   type Message,
-  type SourcesEvent,
 } from '../lib/api';
-import { Answer, Question } from './ChatMessage';
+import { useAsk } from '../lib/useAsk';
+import { ChatThread, QuestionForm } from './ChatThread';
 import SourceViewer from './SourceViewer';
-import { Button, ErrorMessage, Loading, TextField } from './ui';
-
-/** The question being answered right now. Finished ones are in the query cache. */
-interface Turn {
-  question: string;
-  found: SourcesEvent | null;
-  text: string;
-  error: Error | null;
-}
+import { Button, ErrorMessage, Loading } from './ui';
 
 const messagesKey = (conversationId: string) => ['messages', conversationId] as const;
-
-function progressText({ found }: Turn): string {
-  if (!found) return 'Searching your documents…';
-  const files = [...new Set(found.sources.map((source) => source.fileName))];
-  return files.length ? `Reading ${files.join(', ')}…` : 'Writing the answer…';
-}
 
 export default function ChatPanel({ workspaceId }: { workspaceId: string }) {
   const queryClient = useQueryClient();
   const [conversationId, setConversationId] = useState('');
-  const [draft, setDraft] = useState('');
-  const [turn, setTurn] = useState<Turn | null>(null);
   const [opened, setOpened] = useState<Citation | null>(null);
-  const request = useRef<AbortController>(null);
-  const end = useRef<HTMLDivElement>(null);
 
   const conversationsKey = ['conversations', workspaceId] as const;
   const conversations = useQuery({
@@ -47,56 +30,18 @@ export default function ChatPanel({ workspaceId }: { workspaceId: string }) {
     queryFn: () => fetchMessages(conversationId),
     enabled: conversationId !== '',
   });
-  const shown = conversationId ? (messages.data ?? []) : [];
-  const busy = turn !== null && turn.error === null;
 
-  // Leaving the page stops the answer, so the model does not work for nobody.
-  useEffect(() => () => request.current?.abort(), []);
-  useEffect(() => {
-    end.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [turn, shown.length]);
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    const question = draft.trim();
-    if (!question || busy) return;
-    const controller = new AbortController();
-    request.current = controller;
-    const update = (change: (turn: Turn) => Partial<Turn>) =>
-      setTurn((current) => current && { ...current, ...change(current) });
-
-    setDraft('');
-    setTurn({ question, found: null, text: '', error: null });
-    try {
-      const result = await askQuestion(
-        workspaceId,
-        { question, conversationId: conversationId || undefined },
-        {
-          onSources: (found) => update(() => ({ found })),
-          onToken: (token) => update(({ text }) => ({ text: text + token })),
-        },
-        controller.signal,
-      );
-      queryClient.setQueryData<Message[]>(messagesKey(result.conversationId), (old = []) => [
-        ...old,
-        ...result.messages,
-      ]);
-      setConversationId(result.conversationId);
-      setTurn(null);
-      void queryClient.invalidateQueries({ queryKey: conversationsKey });
-    } catch (err) {
-      if (controller.signal.aborted) {
-        setTurn(null);
-      } else {
-        const error = err instanceof Error ? err : new Error('Something went wrong. Try again.');
-        update(() => ({ error, text: '' }));
-      }
-      setDraft((current) => current || question); // lets the user send it again
-    }
+  function saveTurn({ conversationId: id, messages: added }: FinishedTurn) {
+    if (id === null) return; // only on the public page
+    queryClient.setQueryData<Message[]>(messagesKey(id), (old = []) => [...old, ...added]);
+    setConversationId(id);
+    void queryClient.invalidateQueries({ queryKey: conversationsKey });
   }
+  const ask = useAsk(workspaceChatPath(workspaceId), saveTurn);
+  const { busy, turn } = ask;
 
   function openConversation(id: string) {
-    setTurn(null);
+    ask.clear();
     setConversationId(id);
   }
 
@@ -132,7 +77,11 @@ export default function ChatPanel({ workspaceId }: { workspaceId: string }) {
         <ErrorMessage error={conversations.error} onRetry={() => void conversations.refetch()} />
       )}
 
-      <div className="max-h-[60dvh] space-y-4 overflow-y-auto">
+      <ChatThread
+        messages={conversationId ? (messages.data ?? []) : []}
+        turn={turn}
+        onOpen={setOpened}
+      >
         {conversationId && messages.isPending && <Loading />}
         {conversationId && messages.isError && (
           <ErrorMessage error={messages.error} onRetry={() => void messages.refetch()} />
@@ -142,58 +91,13 @@ export default function ChatPanel({ workspaceId }: { workspaceId: string }) {
             Answers come only from this workspace’s documents, with the page they were found on.
           </p>
         )}
-        {shown.map((message) =>
-          message.role === 'user' ? (
-            <Question key={message.id} text={message.content} />
-          ) : (
-            <Answer key={message.id} {...message} text={message.content} onOpen={setOpened} />
-          ),
-        )}
-        {turn && (
-          <>
-            <Question text={turn.question} />
-            {turn.error && <ErrorMessage error={turn.error} />}
-            {!turn.error && turn.text === '' && (
-              <p role="status" className="text-sm text-slate-500">
-                {progressText(turn)}
-              </p>
-            )}
-            {turn.text && (
-              <Answer
-                text={turn.text}
-                citations={[]}
-                writing
-                route={turn.found?.route ?? null}
-                searchMs={turn.found?.searchMs ?? null}
-                onOpen={setOpened}
-              />
-            )}
-          </>
-        )}
-        <div ref={end} />
-      </div>
+      </ChatThread>
 
-      <form onSubmit={(event) => void handleSubmit(event)} className="flex items-end gap-3">
-        <div className="min-w-0 flex-1">
-          <TextField
-            label="Question"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            required
-            maxLength={1000}
-            autoComplete="off"
-            dir="auto"
-            placeholder="What do I do if a patient is allergic to penicillin?"
-          />
-        </div>
-        {busy ? (
-          <Button variant="secondary" onClick={() => request.current?.abort()}>
-            Stop
-          </Button>
-        ) : (
-          <Button type="submit">Ask</Button>
-        )}
-      </form>
+      <QuestionForm
+        ask={ask}
+        conversationId={conversationId || undefined}
+        placeholder="What do I do if a patient is allergic to penicillin?"
+      />
       {opened && <SourceViewer citation={opened} onClose={() => setOpened(null)} />}
     </section>
   );

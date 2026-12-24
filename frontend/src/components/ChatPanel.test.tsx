@@ -80,7 +80,7 @@ describe('asking', () => {
     const stream = openStream();
     setup(() => stream.response);
     ask();
-    expect(await screen.findByText('Searching your documents…')).toBeInTheDocument();
+    expect(await screen.findByText('Searching the documents…')).toBeInTheDocument();
     stream.send('sources', { route: 'EARLY_EXIT', searchMs: 0.4, sources: [pdf] });
     expect(await screen.findByText('Reading guide.pdf…')).toBeInTheDocument();
 
