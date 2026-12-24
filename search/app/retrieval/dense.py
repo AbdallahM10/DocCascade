@@ -25,7 +25,8 @@ MODEL_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 PIECE_WORDS = 150
 PIECE_OVERLAP = 20
 MAX_PIECES = math.ceil(MAX_WORDS / PIECE_WORDS)
-BATCH_SIZE = 32
+# Small, because a question may have to wait for the batch that is running.
+BATCH_SIZE = 8
 
 
 class Encoder(Protocol):
@@ -34,6 +35,26 @@ class Encoder(Protocol):
     name: str
 
     def encode(self, texts: Sequence[str]) -> np.ndarray: ...
+
+
+class FairLock:
+    """A lock where nobody waits twice.
+
+    With a plain `Lock`, a loop that releases it and takes it again at once usually wins, so a
+    question had to wait until a whole document was embedded. Here the next in line holds
+    `_turn` while it waits, and the loop must queue behind it.
+    """
+
+    def __init__(self) -> None:
+        self._turn = threading.Lock()
+        self._lock = threading.Lock()
+
+    def __enter__(self) -> None:
+        with self._turn:
+            self._lock.acquire()
+
+    def __exit__(self, *_: object) -> None:
+        self._lock.release()
 
 
 class MiniLMEncoder:
@@ -46,7 +67,7 @@ class MiniLMEncoder:
         self._model = SentenceTransformer(MODEL_NAME, revision=MODEL_REVISION, device="cpu")
         # The tokenizer is not thread-safe. The lock is taken per batch, so a question
         # does not have to wait until a whole document is embedded.
-        self._lock = threading.Lock()
+        self._lock = FairLock()
 
     def encode(self, texts: Sequence[str]) -> np.ndarray:
         batches = []
