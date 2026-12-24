@@ -40,3 +40,23 @@ One line per important choice and why.
 - **Word files have no page numbers**: Word decides pages when it displays the file. Chunks keep the paragraph index and the heading instead.
 - **PyMuPDF calls are behind a lock**: the library is not thread-safe.
 - **Any workspace member can upload and delete documents**; only managing members needs an admin.
+
+## Step 4: smart search
+
+The search is adapted from the Cascaded Blended RAG research (Ali Omar, Abdallah Mestrah, Abbas Yazbek). What changed, and why:
+
+- **Lucene's IDF instead of rank_bm25's**: the original is zero or negative for words found in half of the passages or more, which breaks search in small workspaces.
+- **Title and text scores are combined with a `tie_breaker` of 0.3** (as in Elasticsearch's best fields): all passages of a file share its title, so title matches alone would leave them tied.
+- **Each passage is embedded in up to three pieces**: MiniLM reads about 200 words and ignores the rest, but our passages have about 300.
+- **English stop words are removed from the question for BM25 and the router**: in a small collection, words like "what" can look rare and mislead both.
+- **An early exit also needs coverage**: the best passage must contain at least 70% of the question's words, weighted by rarity. A missing important word often means a synonym, which only the search by meaning finds. A wrong early exit can hide the answer; a needless full search costs little.
+- **The research thresholds are only starting values**: score scales depend on the documents, and the change of IDF moves them too. Step 6 calibrates them on DocMind's own test set.
+- **SPLADE is not implemented yet**: it is the slowest part and too heavy for the free demo host. The fusion accepts any number of rankings, so it can be added later.
+
+Engineering choices:
+
+- **Embeddings are saved per document**, not in one FAISS file: adding or deleting a document never re-embeds the others. The in-memory FAISS index is rebuilt from them, which is fast.
+- **Embeddings carry a fingerprint of the text and the model**: if either changes, they are made again automatically.
+- **Loading an index is timed separately (`loadMs`)**: it happens once per workspace after a change, and mixing it in would distort the comparison between routes.
+- **The API loads passages from MongoDB with the workspace id again**: even a wrong answer from the search service cannot show another team's text.
+- **The model is part of the Docker image and loaded at startup**: no internet needed at run time, and no user waits for it.
