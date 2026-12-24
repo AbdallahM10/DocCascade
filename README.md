@@ -2,7 +2,7 @@
 
 > Ask questions about your team's documents. Get a short answer, the source file, and the exact page with the passage highlighted.
 
-**Status:** work in progress (Step 5 of 7: answers with sources).
+**Status:** work in progress (Step 5 of 7 done: answers with sources).
 
 ## What makes it different: Cascaded Blended RAG
 

@@ -70,6 +70,7 @@ Engineering choices:
 - **The search runs before the stream starts**: problems such as "search is down" are then normal HTTP errors, and only the model can fail in the middle of a stream.
 - **If no passage is found, the model is not called**: with nothing to read, it could only invent an answer.
 - **Citations are checked by code, not trusted**: numbers that match no passage are removed, and any form of "not found" becomes the exact sentence with no sources.
+- **If the model forgets to cite, the code adds the source** when one passage contains at least 60% of the answer's words. Otherwise the page warns that there is no source. This happened in a test with the real model.
 - **The highlighted words are chosen by code**: the one to three sentences of the passage that share the most words with the claim. Asking the model to quote would be slower, and it could misquote. Limit: when the answer is in another language than the document, the whole passage is highlighted.
 - **The highlight is found by comparing letters and digits only**: PyMuPDF (extraction) and pdf.js (display) disagree on spaces, hyphens and joined letters. If the text is still not found, the quote stays visible above the page.
 - **Word files show the passage as text**: browsers cannot display .docx, and converting to PDF would need LibreOffice.
@@ -79,3 +80,4 @@ Engineering choices:
 - **The search panel from Step 4 was replaced by the chat**, along with its `POST /search` route.
 - **`fetch` instead of `EventSource` in the browser**: `EventSource` can only send GET requests, and a question belongs in a POST body.
 - **The "legacy" build of pdf.js**: the normal one failed to open PDFs in Chrome 123 (early 2024). Not every visitor has the newest browser.
+- **Known limit**: the free Groq plan allows 10 requests per minute for the whole app (seen on 2026-12-24). Users then see "busy, wait a minute". To review before the public demo (Step 7).
