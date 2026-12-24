@@ -23,7 +23,7 @@ const envSchema = z.object({
   OLLAMA_URL: z.url().default('http://localhost:11434'),
   OLLAMA_MODEL: z.string().min(1).default('llama3.1:8b'),
   GROQ_API_KEY: z.string().trim().default(''),
-  GROQ_MODEL: z.string().min(1).default('openai/gpt-oss-20b'),
+  GROQ_MODEL: z.string().min(1).default('openai/gpt-oss-120b'),
   GEMINI_API_KEY: z.string().trim().default(''),
   GEMINI_MODEL: z.string().min(1).default('gemini-flash-latest'),
 });
