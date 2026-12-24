@@ -28,7 +28,7 @@ Measured with DocMind's own code on 20 test questions about [six public US gover
 - **Dense-only search found the answer slightly more often** (2 questions out of 20), but ranked it lower on average.
 - **The time saved is milliseconds.** Writing the answer with the AI model takes about a second, so users will not feel it. It matters for server load, not for waiting time.
 
-Limits: this is a small test, so one question changes Recall@5 by 0.05. The questions were written by the project's author with an AI assistant, half in the guides' own words and half in everyday words. Times come from one Windows PC without a GPU.
+Limits: this is a small test, so one question changes Recall@5 by 0.05. The questions and their expected answers were written by an AI assistant (Claude), half in the guides' own words and half in everyday words. Times come from one Windows PC without a GPU.
 
 Run it again (from `search/`): `python -m app.eval.calibrate` tunes the router, and `python -m app.eval.compare` makes this table and the dashboard's numbers.
 
