@@ -17,6 +17,44 @@ const indexResponseSchema = z.object({
 });
 export type IndexResult = z.infer<typeof indexResponseSchema>;
 
+const searchResponseSchema = z.object({
+  /** EARLY_EXIT: the fast search was enough. ESCALATE: the full search ran. */
+  route: z.enum(['EARLY_EXIT', 'ESCALATE']),
+  telemetry: z
+    .object({
+      s1: z.number(),
+      s2: z.number(),
+      gap: z.number(),
+      maxIdf: z.number(),
+      coverage: z.number(),
+      decision: z.string(),
+    })
+    .nullable(),
+  timings: z.object({
+    loadMs: z.number(),
+    bm25Ms: z.number(),
+    denseMs: z.number().nullable(),
+    spladeMs: z.number().nullable(),
+    fusionMs: z.number().nullable(),
+    totalSearchMs: z.number(),
+  }),
+  results: z.array(
+    z.object({
+      chunkId: z.string(),
+      documentId: z.string(),
+      score: z.number(),
+      rank: z.number().int(),
+    }),
+  ),
+});
+export type SearchResult = z.infer<typeof searchResponseSchema>;
+
+export interface SearchRequest {
+  workspaceId: string;
+  query: string;
+  topK: number;
+}
+
 export interface IndexRequest {
   workspaceId: string;
   documentId: string;
@@ -31,6 +69,7 @@ export class UnreadableDocumentError extends Error {}
 export interface SearchService {
   indexDocument(request: IndexRequest): Promise<IndexResult>;
   deleteDocument(workspaceId: string, documentId: string): Promise<void>;
+  search(request: SearchRequest): Promise<SearchResult>;
 }
 
 export interface SearchClientOptions {
@@ -39,6 +78,7 @@ export interface SearchClientOptions {
 }
 
 const HEALTH_TIMEOUT_MS = 3_000;
+const SEARCH_TIMEOUT_MS = 30_000;
 const DELETE_TIMEOUT_MS = 30_000;
 // Large PDFs take a while to read.
 const INDEX_TIMEOUT_MS = 5 * 60_000;
@@ -90,5 +130,16 @@ export class SearchClient implements SearchService {
       method: 'DELETE',
     });
     if (!res.ok) throw new Error(`Search service: DELETE /index returned ${res.status}`);
+  }
+
+  /** The router in the search service chooses between the fast and the full search. */
+  async search(request: SearchRequest): Promise<SearchResult> {
+    const res = await this.request('/search', SEARCH_TIMEOUT_MS, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...request, mode: 'auto' }),
+    });
+    if (!res.ok) throw new Error(`Search service: POST /search returned ${res.status}`);
+    return searchResponseSchema.parse(await res.json());
   }
 }

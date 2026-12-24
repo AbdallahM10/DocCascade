@@ -10,7 +10,7 @@ import { ChunkModel } from '../src/models/chunk.js';
 import { DocumentModel } from '../src/models/document.js';
 import { MAX_UPLOAD_BYTES } from '../src/routes/documents.js';
 import { DocumentService } from '../src/services/documents.js';
-import { connectTestDb, dropTestDb, registerUser, testApp } from './helpers/app.js';
+import { connectTestDb, dropTestDb, noopSearch, registerUser, testApp } from './helpers/app.js';
 
 /** Two one-page chunks, like the real service returns for a two-page PDF. */
 async function twoPages({ documentId }: IndexRequest): Promise<IndexResult> {
@@ -24,7 +24,11 @@ async function twoPages({ documentId }: IndexRequest): Promise<IndexResult> {
   };
 }
 
-const search = { indexDocument: vi.fn(twoPages), deleteDocument: vi.fn(async () => {}) };
+const search = {
+  ...noopSearch,
+  indexDocument: vi.fn(twoPages),
+  deleteDocument: vi.fn(async () => {}),
+};
 const app = testApp({ documents: new DocumentService(search) });
 const PDF = Buffer.from('%PDF-1.7 test file');
 

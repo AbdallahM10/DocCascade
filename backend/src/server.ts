@@ -24,6 +24,7 @@ async function main(): Promise<void> {
       authRateLimit: env.AUTH_RATE_LIMIT,
     },
     documents,
+    search,
     trustProxyHops: env.TRUST_PROXY_HOPS,
   });
   const server = app.listen(env.PORT, () => {

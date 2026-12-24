@@ -12,6 +12,19 @@ export const TEST_SECRET = 'test-secret-that-is-at-least-32-chars-long';
 export const noopSearch: SearchService = {
   indexDocument: async () => ({ pageCount: 1, chunks: [] }),
   deleteDocument: async () => {},
+  search: async () => ({
+    route: 'ESCALATE',
+    telemetry: null,
+    timings: {
+      loadMs: 0,
+      bm25Ms: 0,
+      denseMs: null,
+      spladeMs: null,
+      fusionMs: null,
+      totalSearchMs: 0,
+    },
+    results: [],
+  }),
 };
 
 export function testApp(overrides: Partial<AppDeps> = {}) {
@@ -19,6 +32,7 @@ export function testApp(overrides: Partial<AppDeps> = {}) {
     health: { pingDb: async () => true, pingSearch: async () => true },
     auth: { jwtSecret: TEST_SECRET, cookieSecure: false, authRateLimit: 1000 },
     documents: new DocumentService(noopSearch),
+    search: noopSearch,
     trustProxyHops: 0,
     ...overrides,
   });
