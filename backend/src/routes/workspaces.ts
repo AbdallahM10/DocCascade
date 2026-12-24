@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
 import { HttpError, isDuplicateKeyError } from '../lib/errors.js';
@@ -65,6 +66,8 @@ export function workspacesRouter(): Router {
     });
     res.json({
       workspace: details,
+      // Only admins get the link: they decide who receives it.
+      ...(role === 'admin' && { publicToken: workspace.publicToken ?? null }),
       members: users.map((u) => ({
         ...toPublicUser(u),
         role: roles.get(u.id),
@@ -100,6 +103,24 @@ export function workspacesRouter(): Router {
     }
     const { deletedCount } = await MembershipModel.deleteOne({ workspaceId, userId: userId.data });
     if (deletedCount === 0) throw new HttpError(404, 'Member not found');
+    res.status(204).end();
+  });
+
+  // Turns the public page on. Calling it again keeps the same link.
+  router.put('/:id/public-link', requireMember, requireAdmin, async (req, res) => {
+    const _id = workspaceAccess(req).workspaceId;
+    await WorkspaceModel.updateOne(
+      { _id, publicToken: { $exists: false } },
+      { publicToken: randomBytes(16).toString('base64url') }, // 128 random bits: not guessable
+    );
+    const workspace = await WorkspaceModel.findById(_id);
+    res.json({ publicToken: workspace?.publicToken ?? null });
+  });
+
+  // The old link stops working for good: turning the page on again makes a new one.
+  router.delete('/:id/public-link', requireMember, requireAdmin, async (req, res) => {
+    const _id = workspaceAccess(req).workspaceId;
+    await WorkspaceModel.updateOne({ _id }, { $unset: { publicToken: 1 } });
     res.status(204).end();
   });
 

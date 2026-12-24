@@ -47,6 +47,7 @@ export function testApp(overrides: Partial<AppDeps> = {}) {
     auth: { jwtSecret: TEST_SECRET, cookieSecure: false, authRateLimit: 1000 },
     documents: new DocumentService(noopSearch),
     chat: new ChatService(noopSearch, fakeLlm('Hello.')),
+    publicPage: { dailyLimit: 1000, dailyLimitPerIp: 1000 },
     search: noopSearch,
     trustProxyHops: 0,
     ...overrides,

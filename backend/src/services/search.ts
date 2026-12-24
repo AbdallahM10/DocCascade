@@ -29,7 +29,7 @@ export interface WorkspaceSearch {
 export async function searchWorkspace(
   search: SearchService,
   workspaceId: Types.ObjectId,
-  userId: string,
+  userId: string | null,
   query: string,
 ): Promise<WorkspaceSearch> {
   let result: SearchResult;

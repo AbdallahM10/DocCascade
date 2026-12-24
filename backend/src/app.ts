@@ -7,6 +7,7 @@ import { authRouter, type AuthConfig } from './routes/auth.js';
 import { conversationsRouter, workspaceChatRouter } from './routes/chat.js';
 import { documentFilesRouter, workspaceDocumentsRouter } from './routes/documents.js';
 import { healthRouter, type HealthDeps } from './routes/health.js';
+import { publicPageRouter, type PublicPageConfig } from './routes/publicPage.js';
 import { evaluationRouter, workspaceStatsRouter } from './routes/stats.js';
 import { workspacesRouter } from './routes/workspaces.js';
 import type { ChatService } from './services/chat.js';
@@ -17,6 +18,7 @@ export interface AppDeps {
   auth: AuthConfig;
   documents: DocumentService;
   chat: ChatService;
+  publicPage: PublicPageConfig;
   search: SearchService;
   /** How many reverse proxies (nginx) sit in front. Needed to rate-limit by the real client IP. */
   trustProxyHops: number;
@@ -35,6 +37,7 @@ export function createApp(deps: AppDeps): Express {
 
   app.use('/api/health', healthRouter(deps.health));
   app.use('/api/auth', authRouter(deps.auth));
+  app.use('/api/public', publicPageRouter(deps.chat, deps.publicPage));
   app.use(
     '/api/workspaces',
     requireAuth(deps.auth),

@@ -27,6 +27,10 @@ async function main(): Promise<void> {
     },
     documents,
     chat: new ChatService(search, createLlm(env)),
+    publicPage: {
+      dailyLimit: env.PUBLIC_DAILY_LIMIT,
+      dailyLimitPerIp: env.PUBLIC_DAILY_LIMIT_PER_IP,
+    },
     search,
     trustProxyHops: env.TRUST_PROXY_HOPS,
   });

@@ -14,7 +14,8 @@ const TITLE_LENGTH = 80;
 
 export interface AskInput {
   workspaceId: Types.ObjectId;
-  userId: string;
+  /** Null on the public page: the answer is sent but the conversation is not saved. */
+  userId: string | null;
   question: string;
   /** Empty for the first question of a new conversation. */
   conversationId?: string | undefined;
@@ -61,31 +62,31 @@ export class ChatService {
     if (!content) throw new LlmError('The AI returned an empty answer. Please try again.');
 
     // Saved only now, so a failed question leaves no half-finished conversation behind.
-    const conversationId =
-      input.conversationId ??
-      (
-        await ConversationModel.create({
-          workspaceId: input.workspaceId,
-          userId: input.userId,
-          title: input.question.slice(0, TITLE_LENGTH),
-        })
-      ).id;
-    const [question, answer] = await MessageModel.create(
-      [
-        { conversationId, role: 'user', content: input.question },
-        {
-          conversationId,
-          role: 'assistant',
-          content,
-          citations,
-          route: found.route,
-          searchMs: found.searchMs,
-        },
-      ],
-      { ordered: true },
-    );
-    if (!question || !answer) throw new Error('Messages were not saved');
-    return { conversationId: conversationId as string, messages: [question, answer] };
+    const { userId } = input;
+    const conversationId = userId === null ? null : await this.conversationFor(input, userId);
+    const messages = [
+      new MessageModel({ conversationId, role: 'user', content: input.question }),
+      new MessageModel({
+        conversationId,
+        role: 'assistant',
+        content,
+        citations,
+        route: found.route,
+        searchMs: found.searchMs,
+      }),
+    ];
+    if (conversationId) await MessageModel.create(messages, { ordered: true });
+    return { conversationId, messages };
+  }
+
+  private async conversationFor(input: AskInput, userId: string): Promise<string> {
+    if (input.conversationId) return input.conversationId;
+    const conversation = await ConversationModel.create({
+      workspaceId: input.workspaceId,
+      userId,
+      title: input.question.slice(0, TITLE_LENGTH),
+    });
+    return conversation.id as string;
   }
 
   private async generate(

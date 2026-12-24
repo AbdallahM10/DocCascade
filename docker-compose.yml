@@ -44,6 +44,8 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       TRUST_PROXY_HOPS: 1 # nginx in the frontend container
       AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-20}
+      PUBLIC_DAILY_LIMIT: ${PUBLIC_DAILY_LIMIT:-50}
+      PUBLIC_DAILY_LIMIT_PER_IP: ${PUBLIC_DAILY_LIMIT_PER_IP:-15}
       LLM_PROVIDER: ${LLM_PROVIDER:-groq}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}

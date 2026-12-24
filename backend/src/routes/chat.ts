@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import type { HydratedDocument } from 'mongoose';
 import { z } from 'zod';
@@ -11,14 +11,16 @@ import { requireAccess, workspaceAccess } from '../middleware/workspaceAccess.js
 import { ConversationModel } from '../models/conversation.js';
 import { MembershipModel, type Role } from '../models/membership.js';
 import { MessageModel, type Message } from '../models/message.js';
-import type { ChatService } from '../services/chat.js';
+import type { AskInput, ChatService } from '../services/chat.js';
+
+export const questionSchema = z
+  .string()
+  .trim()
+  .min(1, 'Type a question')
+  .max(1000, 'The question must be 1000 characters or fewer');
 
 const chatSchema = z.object({
-  question: z
-    .string()
-    .trim()
-    .min(1, 'Type a question')
-    .max(1000, 'The question must be 1000 characters or fewer'),
+  question: questionSchema,
   conversationId: objectIdSchema.optional(),
 });
 
@@ -37,6 +39,38 @@ function toPublicMessage(message: HydratedDocument<Message>, viewer: Role) {
   return { id, role, content, citations, route, searchMs, createdAt };
 }
 
+/**
+ * Answers with Server-Sent Events: `sources` once, then many `token`, then `done` or `error`.
+ * Problems found before the first event are normal JSON errors.
+ */
+export async function streamAnswer(
+  res: Response,
+  chat: ChatService,
+  input: Omit<AskInput, 'signal'>,
+  viewer: Role,
+): Promise<void> {
+  const abort = new AbortController();
+  res.on('close', () => abort.abort());
+  const { sources, answer } = await chat.prepare({ ...input, signal: abort.signal });
+
+  const events = new EventStream(res);
+  // The list also names documents that the answer will not use, so visitors do not get it.
+  events.send('sources', viewer === 'visitor' ? { ...sources, sources: [] } : sources);
+  try {
+    const result = await answer((text) => events.send('token', { text }));
+    events.send('done', {
+      conversationId: result.conversationId,
+      messages: result.messages.map((message) => toPublicMessage(message, viewer)),
+    });
+  } catch (err) {
+    if (abort.signal.aborted) return; // the user left: nobody is listening
+    if (!(err instanceof LlmError)) console.error('Answering failed:', err);
+    const message = err instanceof LlmError ? err.message : 'Something went wrong. Try again.';
+    events.send('error', { error: message });
+  }
+  events.end();
+}
+
 /** Routes under /workspaces/:id. Mounted after `requireAuth`. */
 export function workspaceChatRouter(chat: ChatService): Router {
   const router = Router();
@@ -50,41 +84,11 @@ export function workspaceChatRouter(chat: ChatService): Router {
     message: { error: 'Too many questions. Please wait a minute.' },
   });
 
-  /**
-   * Answers with Server-Sent Events: `sources` once, then many `token`, then `done` or `error`.
-   * Problems found before the first event are normal JSON errors.
-   */
   router.post('/:id/chat', limiter, requireAccess, async (req, res) => {
     const { question, conversationId } = chatSchema.parse(req.body);
     const { workspaceId, role } = workspaceAccess(req);
-    const abort = new AbortController();
-    res.on('close', () => abort.abort());
-
-    const prepared = await chat.prepare({
-      workspaceId,
-      userId: currentUser(req).id,
-      question,
-      conversationId,
-      signal: abort.signal,
-    });
-
-    const events = new EventStream(res);
-    // The list also names documents that the answer will not use, so visitors do not get it.
-    const { sources } = prepared;
-    events.send('sources', role === 'visitor' ? { ...sources, sources: [] } : sources);
-    try {
-      const result = await prepared.answer((text) => events.send('token', { text }));
-      events.send('done', {
-        conversationId: result.conversationId,
-        messages: result.messages.map((message) => toPublicMessage(message, role)),
-      });
-    } catch (err) {
-      if (abort.signal.aborted) return; // the user left: nobody is listening
-      if (!(err instanceof LlmError)) console.error('Answering failed:', err);
-      const message = err instanceof LlmError ? err.message : 'Something went wrong. Try again.';
-      events.send('error', { error: message });
-    }
-    events.end();
+    const userId = currentUser(req).id;
+    await streamAnswer(res, chat, { workspaceId, userId, question, conversationId }, role);
   });
 
   router.get('/:id/conversations', requireAccess, async (req, res) => {

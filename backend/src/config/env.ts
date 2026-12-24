@@ -18,6 +18,8 @@ const envSchema = z.object({
   COOKIE_SECURE: z.stringbool().default(false),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(20),
+  PUBLIC_DAILY_LIMIT: z.coerce.number().int().min(0).default(50),
+  PUBLIC_DAILY_LIMIT_PER_IP: z.coerce.number().int().min(0).default(15),
 
   LLM_PROVIDER: z.enum(['ollama', 'groq', 'gemini']).default('groq'),
   OLLAMA_URL: z.url().default('http://localhost:11434'),
