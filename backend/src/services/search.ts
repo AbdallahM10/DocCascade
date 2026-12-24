@@ -29,6 +29,7 @@ export interface WorkspaceSearch {
 export async function searchWorkspace(
   search: SearchService,
   workspaceId: Types.ObjectId,
+  userId: string,
   query: string,
 ): Promise<WorkspaceSearch> {
   let result: SearchResult;
@@ -45,6 +46,7 @@ export async function searchWorkspace(
   );
   const log = await QueryLogModel.create({
     workspaceId,
+    userId,
     query,
     route: result.route,
     routerTelemetry: result.telemetry,

@@ -4,6 +4,7 @@ import type { SearchResult } from '../lib/searchClient.js';
 /** One record per question: which route the search took and how long each stage lasted. */
 export interface QueryLog {
   workspaceId: Types.ObjectId;
+  userId: Types.ObjectId;
   query: string;
   route: SearchResult['route'];
   /** What the router saw. Null when the workspace had no documents. */
@@ -19,6 +20,7 @@ const optionalNumber = { type: Number, default: null };
 const queryLogSchema = new Schema<QueryLog>(
   {
     workspaceId: { type: Schema.Types.ObjectId, ref: 'Workspace', required: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     query: { type: String, required: true },
     route: { type: String, enum: ['EARLY_EXIT', 'ESCALATE'], required: true },
     routerTelemetry: {

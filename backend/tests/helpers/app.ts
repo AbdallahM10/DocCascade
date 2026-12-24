@@ -27,6 +27,9 @@ export const noopSearch: SearchService = {
     },
     results: [],
   }),
+  evaluation: async () => {
+    throw new Error('Not used in this test');
+  },
 };
 
 /** A model that always gives the same answer, split into small tokens. */
@@ -44,6 +47,7 @@ export function testApp(overrides: Partial<AppDeps> = {}) {
     auth: { jwtSecret: TEST_SECRET, cookieSecure: false, authRateLimit: 1000 },
     documents: new DocumentService(noopSearch),
     chat: new ChatService(noopSearch, fakeLlm('Hello.')),
+    search: noopSearch,
     trustProxyHops: 0,
     ...overrides,
   });

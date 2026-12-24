@@ -49,6 +49,33 @@ const searchResponseSchema = z.object({
 });
 export type SearchResult = z.infer<typeof searchResponseSchema>;
 
+const methodSchema = z.object({
+  recallAt5: z.number(),
+  mrrAt10: z.number(),
+  meanMs: z.number(),
+  medianMs: z.number(),
+  p90Ms: z.number(),
+  fastShare: z.number().nullable(),
+});
+const evaluationSchema = z.object({
+  generatedAt: z.string(),
+  documents: z.number().int(),
+  chunks: z.number().int(),
+  groups: z.object({
+    /** Questions that were not used to tune the router: the fair result. */
+    test: z.object({
+      questions: z.number().int(),
+      methods: z.object({
+        dense: methodSchema,
+        fast: methodSchema,
+        full: methodSchema,
+        cascade: methodSchema,
+      }),
+    }),
+  }),
+});
+export type Evaluation = z.infer<typeof evaluationSchema>;
+
 export interface SearchRequest {
   workspaceId: string;
   query: string;
@@ -70,6 +97,8 @@ export interface SearchService {
   indexDocument(request: IndexRequest): Promise<IndexResult>;
   deleteDocument(workspaceId: string, documentId: string): Promise<void>;
   search(request: SearchRequest): Promise<SearchResult>;
+  /** Results of comparing the search methods on the public sample documents. */
+  evaluation(): Promise<Evaluation>;
 }
 
 export interface SearchClientOptions {
@@ -141,5 +170,11 @@ export class SearchClient implements SearchService {
     });
     if (!res.ok) throw new Error(`Search service: POST /search returned ${res.status}`);
     return searchResponseSchema.parse(await res.json());
+  }
+
+  async evaluation(): Promise<Evaluation> {
+    const res = await this.request('/evaluation', HEALTH_TIMEOUT_MS);
+    if (!res.ok) throw new Error(`Search service: GET /evaluation returned ${res.status}`);
+    return evaluationSchema.parse(await res.json());
   }
 }

@@ -27,6 +27,7 @@ async function main(): Promise<void> {
     },
     documents,
     chat: new ChatService(search, createLlm(env)),
+    search,
     trustProxyHops: env.TRUST_PROXY_HOPS,
   });
   const server = app.listen(env.PORT, () => {

@@ -36,7 +36,7 @@ export class ChatService {
     ) {
       throw new HttpError(404, 'Conversation not found');
     }
-    const found = await searchWorkspace(this.search, workspaceId, question);
+    const found = await searchWorkspace(this.search, workspaceId, userId, question);
     return {
       /** Everything the page needs to show the sources while the answer is being written. */
       sources: {

@@ -71,6 +71,24 @@ describe('OpenAiCompatibleProvider', () => {
     expect((error as Error).message).not.toContain('org_123');
   });
 
+  it('waits and tries again when the limit ends soon, but not when it is far away', async () => {
+    const limited = (seconds: string) =>
+      new Response('limit', { status: 429, headers: { 'retry-after': seconds } });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(limited('0'))
+      .mockResolvedValueOnce(streamed(`${delta('Hi')}data: [DONE]\n\n`, 100))
+      .mockResolvedValueOnce(limited('3600'));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await collect()).toEqual(['Hi']);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(collect()).rejects.toThrow('limit');
+    log.mockRestore();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it('explains when the service cannot be reached', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubGlobal('fetch', async () => {

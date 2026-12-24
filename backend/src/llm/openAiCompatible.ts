@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import { readSseData } from '../lib/sse.js';
 import { LlmError, type GenerateOptions, type LlmMessage, type LlmProvider } from './provider.js';
@@ -19,6 +20,8 @@ const chunkSchema = z.object({
 });
 
 const TIMEOUT_MS = 3 * 60_000;
+/** Free plans have small limits per minute. Waiting this long is better than an error. */
+const MAX_WAIT_SECONDS = 30;
 
 /**
  * Ollama, Groq and Gemini all accept the OpenAI chat format, so one client serves the three.
@@ -28,10 +31,30 @@ export class OpenAiCompatibleProvider implements LlmProvider {
   constructor(private readonly config: OpenAiCompatibleConfig) {}
 
   async *generateStream(messages: LlmMessage[], options: GenerateOptions): AsyncGenerator<string> {
+    const { name } = this.config;
+    let res = await this.request(messages, options);
+    const wait = Number(res.headers.get('retry-after') ?? NaN);
+    if (res.status === 429 && wait <= MAX_WAIT_SECONDS) {
+      await res.body?.cancel();
+      await sleep(wait * 1000, undefined, { signal: options.signal });
+      res = await this.request(messages, options);
+    }
+
+    if (!res.ok || !res.body) {
+      console.error(`${name} returned ${res.status}:`, (await res.text()).slice(0, 500));
+      throw new LlmError(errorMessage(name, res.status));
+    }
+    for await (const data of readSseData(res.body)) {
+      if (data === '[DONE]') return;
+      const content = chunkSchema.parse(JSON.parse(data)).choices[0]?.delta?.content;
+      if (content) yield content;
+    }
+  }
+
+  private async request(messages: LlmMessage[], options: GenerateOptions): Promise<Response> {
     const { name, baseUrl, model, apiKey, extraBody } = this.config;
-    let res: Response;
     try {
-      res = await fetch(`${baseUrl}/chat/completions`, {
+      return await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -51,16 +74,6 @@ export class OpenAiCompatibleProvider implements LlmProvider {
       if (options.signal.aborted) throw err;
       console.error(`${name} is unreachable:`, err);
       throw new LlmError(`Could not reach the AI service (${name}). Please try again.`);
-    }
-
-    if (!res.ok || !res.body) {
-      console.error(`${name} returned ${res.status}:`, (await res.text()).slice(0, 500));
-      throw new LlmError(errorMessage(name, res.status));
-    }
-    for await (const data of readSseData(res.body)) {
-      if (data === '[DONE]') return;
-      const content = chunkSchema.parse(JSON.parse(data)).choices[0]?.delta?.content;
-      if (content) yield content;
     }
   }
 }
