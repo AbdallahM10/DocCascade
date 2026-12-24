@@ -115,3 +115,10 @@ Engineering choices:
 - **The conversation is not saved**: there is no account to give it back to. Only the query log is kept, without a user, for the statistics and the daily limit. The page says that questions are recorded.
 - **Two daily limits**: 50 questions for all public pages together, because the free AI plan allows about 100 a day for the whole app, and 15 per IP address. The count per IP is in memory, so a restart resets it. People who share one address share the 15.
 - **Each public question stands alone**, like in the team chat. The page says so.
+
+## Step 7: Finish and publish
+
+- **No hosted demo for now** (owner's decision): nobody needs the app every day, and a GIF, screenshots and a Docker setup show it well enough. Hugging Face, the planned host, now needs a paid plan for Docker apps (https://huggingface.co/docs/hub/spaces-overview).
+- **CI starts the whole app from a fresh clone** after the tests: this catches files that exist only on the developer's PC.
+- **Diagrams are written in Mermaid**: GitHub draws them, and they can be changed like text.
+- **A known miss is in the README's limits**: for "When should alcohol-based hand rub be used for decontaminating hands?", the right passage was 12th by keywords, 4th by meaning and 8th after merging, so neither route sends it to the model. It was not tuned away, because one question is not enough to change the search.
