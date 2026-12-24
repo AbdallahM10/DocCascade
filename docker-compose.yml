@@ -44,6 +44,13 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       TRUST_PROXY_HOPS: 1 # nginx in the frontend container
       AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-20}
+      LLM_PROVIDER: ${LLM_PROVIDER:-groq}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-latest}
+      OLLAMA_URL: http://host.docker.internal:11434 # Ollama running on this PC
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:8b}
     ports:
       - '127.0.0.1:4000:4000' # this PC only
     depends_on:

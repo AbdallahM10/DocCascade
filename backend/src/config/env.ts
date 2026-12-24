@@ -18,6 +18,14 @@ const envSchema = z.object({
   COOKIE_SECURE: z.stringbool().default(false),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(20),
+
+  LLM_PROVIDER: z.enum(['ollama', 'groq', 'gemini']).default('groq'),
+  OLLAMA_URL: z.url().default('http://localhost:11434'),
+  OLLAMA_MODEL: z.string().min(1).default('llama3.1:8b'),
+  GROQ_API_KEY: z.string().trim().default(''),
+  GROQ_MODEL: z.string().min(1).default('openai/gpt-oss-20b'),
+  GEMINI_API_KEY: z.string().trim().default(''),
+  GEMINI_MODEL: z.string().min(1).default('gemini-flash-latest'),
 });
 
 export type Env = z.infer<typeof envSchema>;
