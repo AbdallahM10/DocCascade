@@ -7,9 +7,9 @@ import { EventStream } from '../lib/sse.js';
 import { objectIdSchema } from '../lib/validation.js';
 import { LlmError } from '../llm/provider.js';
 import { currentUser } from '../middleware/auth.js';
-import { requireMember, workspaceAccess } from '../middleware/workspaceAccess.js';
+import { requireAccess, workspaceAccess } from '../middleware/workspaceAccess.js';
 import { ConversationModel } from '../models/conversation.js';
-import { MembershipModel } from '../models/membership.js';
+import { MembershipModel, type Role } from '../models/membership.js';
 import { MessageModel, type Message } from '../models/message.js';
 import type { ChatService } from '../services/chat.js';
 
@@ -22,8 +22,18 @@ const chatSchema = z.object({
   conversationId: objectIdSchema.optional(),
 });
 
-function toPublicMessage(message: HydratedDocument<Message>) {
-  const { id, role, content, citations, route, searchMs, createdAt } = message;
+/** Visitors get the name and page of a source, but not its text or the ids to open it. */
+function toPublicMessage(message: HydratedDocument<Message>, viewer: Role) {
+  const { id, role, content, route, searchMs, createdAt } = message;
+  const citations =
+    viewer === 'visitor'
+      ? message.citations.map(({ number, fileName, page, heading }) => ({
+          number,
+          fileName,
+          page,
+          heading,
+        }))
+      : message.citations;
   return { id, role, content, citations, route, searchMs, createdAt };
 }
 
@@ -44,13 +54,14 @@ export function workspaceChatRouter(chat: ChatService): Router {
    * Answers with Server-Sent Events: `sources` once, then many `token`, then `done` or `error`.
    * Problems found before the first event are normal JSON errors.
    */
-  router.post('/:id/chat', limiter, requireMember, async (req, res) => {
+  router.post('/:id/chat', limiter, requireAccess, async (req, res) => {
     const { question, conversationId } = chatSchema.parse(req.body);
+    const { workspaceId, role } = workspaceAccess(req);
     const abort = new AbortController();
     res.on('close', () => abort.abort());
 
     const prepared = await chat.prepare({
-      workspaceId: workspaceAccess(req).workspaceId,
+      workspaceId,
       userId: currentUser(req).id,
       question,
       conversationId,
@@ -58,12 +69,14 @@ export function workspaceChatRouter(chat: ChatService): Router {
     });
 
     const events = new EventStream(res);
-    events.send('sources', prepared.sources);
+    // The list also names documents that the answer will not use, so visitors do not get it.
+    const { sources } = prepared;
+    events.send('sources', role === 'visitor' ? { ...sources, sources: [] } : sources);
     try {
       const result = await prepared.answer((text) => events.send('token', { text }));
       events.send('done', {
         conversationId: result.conversationId,
-        messages: result.messages.map(toPublicMessage),
+        messages: result.messages.map((message) => toPublicMessage(message, role)),
       });
     } catch (err) {
       if (abort.signal.aborted) return; // the user left: nobody is listening
@@ -74,7 +87,7 @@ export function workspaceChatRouter(chat: ChatService): Router {
     events.end();
   });
 
-  router.get('/:id/conversations', requireMember, async (req, res) => {
+  router.get('/:id/conversations', requireAccess, async (req, res) => {
     const conversations = await ConversationModel.find({
       workspaceId: workspaceAccess(req).workspaceId,
       userId: currentUser(req).id,
@@ -100,13 +113,13 @@ export function conversationsRouter(): Router {
       ? await ConversationModel.findOne({ _id: id.data, userId })
       : null;
     // Someone removed from the workspace also loses the answers based on its documents.
-    const isMember =
-      conversation !== null &&
-      (await MembershipModel.exists({ workspaceId: conversation.workspaceId, userId }));
-    if (!conversation || !isMember) throw new HttpError(404, 'Conversation not found');
+    const membership =
+      conversation &&
+      (await MembershipModel.findOne({ workspaceId: conversation.workspaceId, userId }));
+    if (!conversation || !membership) throw new HttpError(404, 'Conversation not found');
 
     const messages = await MessageModel.find({ conversationId: conversation._id }).sort({ _id: 1 });
-    res.json({ messages: messages.map(toPublicMessage) });
+    res.json({ messages: messages.map((message) => toPublicMessage(message, membership.role)) });
   });
 
   return router;

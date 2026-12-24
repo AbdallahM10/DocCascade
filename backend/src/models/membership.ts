@@ -1,6 +1,11 @@
 import { Schema, model, type Types } from 'mongoose';
 
-export const ROLES = ['admin', 'member'] as const;
+/**
+ * - `admin`: manages people, approves and deletes any document.
+ * - `member`: reads and uploads documents (an admin approves them), deletes their own.
+ * - `visitor`: only asks questions. Cannot see the documents or the people.
+ */
+export const ROLES = ['admin', 'member', 'visitor'] as const;
 export type Role = (typeof ROLES)[number];
 
 export interface Membership {

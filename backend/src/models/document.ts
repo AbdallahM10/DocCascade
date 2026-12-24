@@ -1,6 +1,7 @@
 import { Schema, model, type Types } from 'mongoose';
 
-export const DOCUMENT_STATUSES = ['processing', 'ready', 'failed'] as const;
+/** `pending`: uploaded by a member, not indexed until an admin approves it. */
+export const DOCUMENT_STATUSES = ['pending', 'processing', 'ready', 'failed'] as const;
 export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
 
 /** Named DocumentRecord because `Document` is already a browser and Mongoose type. */

@@ -3,7 +3,12 @@ import { z } from 'zod';
 import { HttpError, isDuplicateKeyError } from '../lib/errors.js';
 import { emailSchema, nameSchema, objectIdSchema } from '../lib/validation.js';
 import { currentUser } from '../middleware/auth.js';
-import { requireAdmin, requireMember, workspaceAccess } from '../middleware/workspaceAccess.js';
+import {
+  requireAccess,
+  requireAdmin,
+  requireMember,
+  workspaceAccess,
+} from '../middleware/workspaceAccess.js';
 import { MembershipModel, ROLES } from '../models/membership.js';
 import { toPublicUser, UserModel } from '../models/user.js';
 import { WorkspaceModel } from '../models/workspace.js';
@@ -40,20 +45,26 @@ export function workspacesRouter(): Router {
     res.status(201).json({ workspace: { id: workspace.id, name: workspace.name, role: 'admin' } });
   });
 
-  router.get('/:id', requireMember, async (req, res) => {
+  router.get('/:id', requireAccess, async (req, res) => {
     const { workspaceId, role } = workspaceAccess(req);
     const [workspace, memberships] = await Promise.all([
       WorkspaceModel.findById(workspaceId),
       MembershipModel.find({ workspaceId }),
     ]);
     if (!workspace) throw new HttpError(404, 'Workspace not found');
+    const details = { id: workspace.id, name: workspace.name, role };
+    // Visitors come from outside: they must not get the team's names and emails.
+    if (role === 'visitor') {
+      res.json({ workspace: details, members: [] });
+      return;
+    }
 
     const roles = new Map(memberships.map((m) => [m.userId.toString(), m.role]));
     const users = await UserModel.find({ _id: { $in: memberships.map((m) => m.userId) } }).sort({
       name: 1,
     });
     res.json({
-      workspace: { id: workspace.id, name: workspace.name, role },
+      workspace: details,
       members: users.map((u) => ({
         ...toPublicUser(u),
         role: roles.get(u.id),

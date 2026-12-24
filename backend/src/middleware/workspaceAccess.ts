@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import type { Types } from 'mongoose';
 import { HttpError } from '../lib/errors.js';
 import { objectIdSchema } from '../lib/validation.js';
@@ -17,16 +17,28 @@ declare module 'express-serve-static-core' {
 }
 
 /**
- * Guards every `/workspaces/:id` route: the user must be a member.
- * Non-members get 404, not 403, so they cannot find out which workspaces exist.
+ * People outside the workspace get 404, not 403, so they cannot find out which workspaces exist.
  */
-export const requireMember: RequestHandler = async (req, _res, next) => {
+async function loadAccess(req: Request): Promise<WorkspaceAccess> {
   const id = objectIdSchema.safeParse(req.params.id);
   const membership = id.success
     ? await MembershipModel.findOne({ workspaceId: id.data, userId: currentUser(req).id })
     : null;
   if (!membership) throw new HttpError(404, 'Workspace not found');
   req.access = { workspaceId: membership.workspaceId, role: membership.role };
+  return req.access;
+}
+
+/** Any role, **visitors included**. Only for asking questions: the rest uses `requireMember`. */
+export const requireAccess: RequestHandler = async (req, _res, next) => {
+  await loadAccess(req);
+  next();
+};
+
+/** Members and admins. The normal guard of a `/workspaces/:id` route. */
+export const requireMember: RequestHandler = async (req, _res, next) => {
+  const { role } = await loadAccess(req);
+  if (role === 'visitor') throw new HttpError(403, 'Visitors can only ask questions');
   next();
 };
 

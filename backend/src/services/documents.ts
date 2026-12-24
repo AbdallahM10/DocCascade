@@ -11,6 +11,8 @@ export interface NewDocument {
   fileName: string;
   mimeType: string;
   data: Buffer;
+  /** Stored but not indexed until `approve` is called. */
+  needsApproval: boolean;
 }
 
 /** Stores, processes and deletes documents, keeping MongoDB and the search index in step. */
@@ -20,15 +22,20 @@ export class DocumentService {
 
   constructor(private readonly search: SearchService) {}
 
-  /** Saves the file and returns at once. Processing continues in the background. */
+  /** Saves the file and returns at once. Processing, if allowed, continues in the background. */
   async create(input: NewDocument): Promise<HydratedDocument<DocumentRecord>> {
-    const { data, ...fields } = input;
+    const { data, needsApproval, ...fields } = input;
     const _id = new mongoose.Types.ObjectId();
     // The file goes first: a document that exists always has its file.
     await saveFile(_id, input.fileName, data);
     try {
-      const document = await DocumentModel.create({ _id, ...fields, sizeBytes: data.length });
-      this.enqueue(_id);
+      const document = await DocumentModel.create({
+        _id,
+        ...fields,
+        sizeBytes: data.length,
+        status: needsApproval ? 'pending' : 'processing',
+      });
+      if (!needsApproval) this.enqueue(_id);
       return document;
     } catch (err) {
       await deleteFile(_id);
@@ -36,13 +43,33 @@ export class DocumentService {
     }
   }
 
+  /** Starts processing a pending document. Only the first of two approvals at once succeeds. */
+  async approve(document: HydratedDocument<DocumentRecord>): Promise<void> {
+    const approved = await DocumentModel.findOneAndUpdate(
+      { _id: document._id, status: 'pending' },
+      { status: 'processing' },
+    );
+    if (!approved) throw new HttpError(409, 'This document is not waiting for approval');
+    this.enqueue(document._id);
+  }
+
   /** Continues documents that were still processing when the server last stopped. */
   async resume(): Promise<void> {
-    const pending = await DocumentModel.find({ status: 'processing' }).sort({ createdAt: 1 });
-    for (const document of pending) this.enqueue(document._id);
+    const unfinished = await DocumentModel.find({ status: 'processing' }).sort({ createdAt: 1 });
+    for (const document of unfinished) this.enqueue(document._id);
   }
 
   async delete(document: HydratedDocument<DocumentRecord>): Promise<void> {
+    if (document.status === 'pending') {
+      // Nothing is indexed yet. The status is checked again, in case an admin approves it right now.
+      const deleted = await DocumentModel.findOneAndDelete({
+        _id: document._id,
+        status: 'pending',
+      });
+      if (!deleted) throw new HttpError(409, 'This document has just changed. Try again.');
+      await deleteFile(document._id);
+      return;
+    }
     // Otherwise processing could add chunks back after they were deleted.
     if (document.status === 'processing') {
       throw new HttpError(409, 'This document is still being processed. Try again in a moment.');
