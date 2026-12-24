@@ -2,7 +2,7 @@
 
 > Ask questions about your team's documents. Get a short answer, the source file, and the exact page with the passage highlighted.
 
-**Status:** work in progress (Step 5 of 7 done: answers with sources).
+**Status:** work in progress (Step 6 of 7 done: dashboard and evaluation).
 
 ## What makes it different: Cascaded Blended RAG
 
@@ -12,6 +12,25 @@ Most RAG apps run the same expensive search for every question. DocMind first ru
 - **ESCALATE**: unclear, so run the full blended search (BM25 + MiniLM dense embeddings), fused with Reciprocal Rank Fusion (k = 60).
 
 Every query logs its route and stage timings, and the dashboard shows the time saved on your own documents.
+
+## Measured results
+
+Measured with DocMind's own code on 20 test questions about [six public US government guides](docs/sample-docs/SOURCES.md) (342 pages, 699 passages). These questions were not used to tune the router.
+
+| Method | Recall@5 | MRR@10 | Mean search time | Fast route |
+|---|---|---|---|---|
+| **DocMind (router decides)** | 0.85 | 0.74 | 10.2 ms | 35% |
+| Full search always (BM25 + dense) | 0.85 | 0.74 | 16.0 ms |  |
+| Dense only (normal RAG) | 0.95 | 0.69 | 16.0 ms |  |
+| BM25 only | 0.75 | 0.60 | 0.3 ms |  |
+
+- **The router lost no quality** compared with always running the full search, and cut the mean search time by 36%.
+- **Dense-only search found the answer slightly more often** (2 questions out of 20), but ranked it lower on average.
+- **The time saved is milliseconds.** Writing the answer with the AI model takes about a second, so users will not feel it. It matters for server load, not for waiting time.
+
+Limits: this is a small test, so one question changes Recall@5 by 0.05. The questions were written by the project's author with an AI assistant, half in the guides' own words and half in everyday words. Times come from one Windows PC without a GPU.
+
+Run it again (from `search/`): `python -m app.eval.calibrate` tunes the router, and `python -m app.eval.compare` makes this table and the dashboard's numbers.
 
 ## Architecture
 

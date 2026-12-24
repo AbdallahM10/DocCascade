@@ -80,4 +80,18 @@ Engineering choices:
 - **The search panel from Step 4 was replaced by the chat**, along with its `POST /search` route.
 - **`fetch` instead of `EventSource` in the browser**: `EventSource` can only send GET requests, and a question belongs in a POST body.
 - **The "legacy" build of pdf.js**: the normal one failed to open PDFs in Chrome 123 (early 2024). Not every visitor has the newest browser.
-- **Known limit**: the free Groq plan allows 10 requests per minute for the whole app (seen on 2026-12-24). Users then see "busy, wait a minute". To review before the public demo (Step 7).
+
+## Step 6: Dashboard and evaluation
+
+- **Six US government guides as test documents**: public domain, realistic for an organization, and small enough for the repository. Sources are in `docs/sample-docs/SOURCES.md`.
+- **40 questions, written before running any search**: half use the guide's words, half everyday words. Keyword search is good at the first kind and weak at the second, so using only one kind would favour one method.
+- **Half the questions tune the router, the other half measure it**: measuring on the tuning questions would make the result look better than it is.
+- **The test set stores quotes, not passage ids**: it stays valid if the chunking changes.
+- **Answers stated in a second place were added after the first run**, by checking the top results of all methods in the same way. Otherwise a method could be punished for finding a correct passage that was not in the answer key.
+- **Tuning rule, fixed before tuning**: use the fast route as often as possible without losing Recall@5 or MRR@10 against the full search. Result: `high=60, gap=1` in place of the research values `24, 4`. The gain is one question out of 20, so the research values also worked well here.
+- **Dense-only had the better Recall@5 (0.95 against 0.85) on the test questions.** It is reported and nothing was changed after seeing it: tuning on the test questions would make them useless. A weighted fusion is an idea to try with new questions.
+- **The prompt forbids turning a related passage into a yes or no**: the model once answered that ICU nurses "may" wear artificial nails, while the guideline forbids it. The right passage had not been found, and the model guessed from a related one. It now says it could not find the answer. This lowers the risk but cannot remove it, which is why every answer shows its source.
+- **The app waits and retries when Groq's limit ends within 30 seconds**: the free plan allows 8,000 tokens and 10 requests per minute for the whole app, and a question on real documents uses about 3,500 tokens. To review before the public demo (Step 7).
+- **The dashboard shows totals for the team, but only your own questions**: conversations are private, so the query list must be too.
+- **"Time saved" is an estimate**: fast questions × (average full search − average fast search). It stays empty until both routes were used.
+- **The comparison on the dashboard comes from the sample guides, not from the team's documents**, and the page says so: nobody has marked the right answers in the team's files.
