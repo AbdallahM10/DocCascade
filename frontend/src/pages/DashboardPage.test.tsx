@@ -84,6 +84,8 @@ describe('DashboardPage', () => {
   it('explains an empty workspace, and one failed part does not hide the other', async () => {
     renderDashboard({ total: 0, routes: [], llmMedianMs: null, saved: null, recent: [] }, 503);
     expect(await screen.findByText(/No questions yet/)).toBeInTheDocument();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Not available right now');
+    // The app tries a failed request again after one second, so wait longer than that.
+    const alert = await screen.findByRole('alert', {}, { timeout: 4000 });
+    expect(alert).toHaveTextContent('Not available right now');
   });
 });
