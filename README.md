@@ -32,6 +32,18 @@ Limits: this is a small test, so one question changes Recall@5 by 0.05. The ques
 
 Run it again (from `search/`): `python -m app.eval.calibrate` tunes the router, and `python -m app.eval.compare` makes this table and the dashboard's numbers.
 
+## Who can do what
+
+| | Admin | Member | Visitor |
+|---|---|---|---|
+| Ask questions | yes | yes | yes |
+| Open the sources and documents | yes | yes | no (sees file name and page) |
+| Upload documents | yes | yes, after an admin approves | no |
+| Delete documents | any | their own | no |
+| Manage people | yes | no | no |
+
+A document that waits for approval is not indexed, so no answer can use it. A visitor's answers can come from any approved document of the workspace, so keep confidential documents in a separate one.
+
 ## Architecture
 
 ```

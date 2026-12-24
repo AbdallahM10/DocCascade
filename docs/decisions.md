@@ -96,3 +96,13 @@ Engineering choices:
 - **"Time saved" is an estimate**: fast questions × (average full search − average fast search). It stays empty until both routes were used.
 - **The comparison on the dashboard comes from the sample guides, not from the team's documents**, and the page says so: nobody has marked the right answers in the team's files.
 - **The default model is now `openai/gpt-oss-120b`, not `20b`**: the owner's first test found a miss. For "Can I refill a soap bottle that is still half full?", the search found the right passage (third of five), but the small model said it was not there, every time. The large model answered correctly every time, in under a second, and still refused the "fake nails" question when the rule was missing from its passages. More thinking for the small model also worked. This was a small check: two questions, two to three tries each. On the owner's free Groq plan both models have the same limits (read from the response headers on 2026-12-24): 100 requests a day and 8,000 tokens a minute, counted per model. The public demo must plan for this.
+
+## After the owner's test: roles, approval and waiting time
+
+- **Three roles**: admin, member and visitor. Members could delete any document before, so one mistake could remove a main guide. They now delete only what they uploaded.
+- **A member's upload is not indexed until an admin approves it**: it cannot reach any answer by accident, because its text is in neither the index nor the database. Only its uploader and the admins can see it.
+- **To refuse a document, an admin deletes it**: a separate "rejected" status would need its own screens and clean-up. Limit: the member is not told why.
+- **Visitors are refused by default**: `requireMember` rejects them, and only the routes for asking use `requireAccess`. A new route is closed to visitors unless someone opens it on purpose.
+- **Visitors see the file name and page of a source, but no text, link or id**: they can tell staff which rule was used. The list of passages sent before the answer is empty for them, because it names documents that the answer may not use.
+- **A visitor's answer can still contain what any approved document says**: hiding the files does not hide their content. Confidential documents belong in a separate workspace.
+- **Questions no longer wait for indexing to finish**: one waited 14.7 s in a test. The model can do one thing at a time, and the indexing loop took it back before the question got its turn. A fair lock and batches of 8 instead of 32 brought the longest wait down to 0.35 s in a small measurement, with the same indexing speed.
