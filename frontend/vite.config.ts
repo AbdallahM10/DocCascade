@@ -5,6 +5,10 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  resolve: {
+    // The normal build of pdf.js only runs in very recent browsers. This one supports older ones.
+    alias: [{ find: /^pdfjs-dist$/, replacement: 'pdfjs-dist/legacy/build/pdf.mjs' }],
+  },
   server: {
     port: 5173,
     // In local dev, forward /api to the Node API so cookies stay same-origin.

@@ -1,3 +1,5 @@
+import { readEvents } from './sse';
+
 /** A failed API call, with the server's message and any per-field messages. */
 export class ApiError extends Error {
   constructor(
@@ -10,31 +12,41 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  let res: Response;
+async function send(
+  path: string,
+  method: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<Response> {
   try {
-    res = await fetch(`/api${path}`, {
+    return await fetch(`/api${path}`, {
       method,
       credentials: 'same-origin',
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     });
-  } catch {
+  } catch (err) {
+    if (signal?.aborted) throw err;
     throw new ApiError(0, 'Could not reach the server. Check your connection and try again.');
   }
-  if (res.status === 204) return undefined as T;
+}
 
+async function toApiError(res: Response): Promise<ApiError> {
   // A proxy error page is not JSON, so a failed parse must not hide the real problem.
-  const data: unknown = await res.json().catch(() => null);
-  if (!res.ok) {
-    const problem = data as { error?: string; fields?: Record<string, string> } | null;
-    throw new ApiError(
-      res.status,
-      problem?.error ?? 'Something went wrong. Please try again.',
-      problem?.fields,
-    );
-  }
-  return data as T;
+  const problem = (await res.json().catch(() => null)) as {
+    error?: string;
+    fields?: Record<string, string>;
+  } | null;
+  const message = problem?.error ?? 'Something went wrong. Please try again.';
+  return new ApiError(res.status, message, problem?.fields);
+}
+
+async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const res = await send(path, method, body);
+  if (!res.ok) throw await toApiError(res);
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
 }
 
 // ---- Health ----
@@ -183,25 +195,86 @@ export function uploadDocument(
   });
 }
 
-// ---- Search ----
+/** The text around a citation. Used for Word files, which browsers cannot display. */
+export const fetchPassage = async (documentId: string, chunkId: string) =>
+  (
+    await request<{ passage: { text: string } }>(
+      `/documents/${documentId}/passages/${encodeURIComponent(chunkId)}`,
+    )
+  ).passage;
 
-export interface Passage {
+// ---- Chat ----
+
+/** EARLY_EXIT: the fast search was enough. ESCALATE: the full search ran. */
+export type SearchRoute = 'EARLY_EXIT' | 'ESCALATE';
+
+export interface Source {
+  number: number;
   chunkId: string;
   documentId: string;
   fileName: string;
   page: number | null;
   heading: string | null;
-  text: string;
 }
 
-export interface SearchResponse {
-  /** EARLY_EXIT: the fast search was enough. ESCALATE: the full search ran. */
-  route: 'EARLY_EXIT' | 'ESCALATE';
+/** A source used in the answer, with the exact words that support it. */
+export interface Citation extends Source {
+  snippet: string;
+}
+
+export interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  citations: Citation[];
+  route: SearchRoute | null;
+  searchMs: number | null;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  createdAt: string;
+}
+
+export interface SourcesEvent {
+  route: SearchRoute;
   searchMs: number;
-  passages: Passage[];
+  sources: Source[];
 }
 
-export const searchDocuments = (workspaceId: string, query: string) =>
-  request<SearchResponse>(`/workspaces/${encodeURIComponent(workspaceId)}/search`, 'POST', {
-    query,
-  });
+export interface FinishedTurn {
+  conversationId: string;
+  messages: Message[];
+}
+
+const chatPath = (workspaceId: string) => `/workspaces/${encodeURIComponent(workspaceId)}`;
+
+export const fetchConversations = async (workspaceId: string) =>
+  (await request<{ conversations: Conversation[] }>(`${chatPath(workspaceId)}/conversations`))
+    .conversations;
+
+export const fetchMessages = async (conversationId: string) =>
+  (await request<{ messages: Message[] }>(`/conversations/${conversationId}/messages`)).messages;
+
+/** Asks a question. The callbacks run while the answer is being written. */
+export async function askQuestion(
+  workspaceId: string,
+  input: { question: string; conversationId?: string },
+  callbacks: { onSources: (event: SourcesEvent) => void; onToken: (text: string) => void },
+  signal: AbortSignal,
+): Promise<FinishedTurn> {
+  const res = await send(`${chatPath(workspaceId)}/chat`, 'POST', input, signal);
+  if (!res.ok || !res.body) throw await toApiError(res);
+  try {
+    for await (const { event, data } of readEvents(res.body)) {
+      if (event === 'sources') callbacks.onSources(data as SourcesEvent);
+      if (event === 'token') callbacks.onToken((data as { text: string }).text);
+      if (event === 'done') return data as FinishedTurn;
+      if (event === 'error') throw new ApiError(502, (data as { error: string }).error);
+    }
+  } catch (err) {
+    if (err instanceof ApiError || signal.aborted) throw err;
+  }
+  throw new ApiError(0, 'The connection was lost before the answer was complete. Try again.');
+}

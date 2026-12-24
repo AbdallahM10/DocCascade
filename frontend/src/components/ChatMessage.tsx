@@ -1,0 +1,85 @@
+import type { Citation, SearchRoute } from '../lib/api';
+import { sourcePlace } from '../lib/sourcePlace';
+
+export function Question({ text }: { text: string }) {
+  return (
+    <p
+      dir="auto"
+      className="ml-auto w-fit max-w-[85%] rounded-lg bg-indigo-600 px-4 py-2 text-sm break-words whitespace-pre-line text-white"
+    >
+      {text}
+    </p>
+  );
+}
+
+function RouteLabel({ route, searchMs }: { route: SearchRoute; searchMs: number }) {
+  const fast = route === 'EARLY_EXIT';
+  return (
+    <p
+      className="text-xs text-slate-500"
+      title={
+        fast
+          ? 'The keyword search was confident, so the full search was skipped.'
+          : 'The keyword search was not sure, so the search by meaning also ran.'
+      }
+    >
+      Route: {fast ? 'fast' : 'full'} · {searchMs < 1 ? '<1' : Math.round(searchMs)} ms
+    </p>
+  );
+}
+
+const describe = (citation: Citation) =>
+  [citation.fileName, sourcePlace(citation)].filter(Boolean).join(', ');
+
+interface AnswerProps {
+  text: string;
+  /** Empty while the answer is being written: they are known at the end. */
+  citations: Citation[];
+  route: SearchRoute | null;
+  searchMs: number | null;
+  onOpen: (citation: Citation) => void;
+}
+
+/** An answer whose [1] marks are buttons that open the source. */
+export function Answer({ text, citations, route, searchMs, onOpen }: AnswerProps) {
+  const parts = text.split(/\[(\d+)\]/); // odd positions are citation numbers
+  return (
+    <div className="max-w-[95%] space-y-3 rounded-lg border border-slate-200 bg-white px-4 py-3">
+      <p dir="auto" className="text-sm leading-relaxed break-words whitespace-pre-line">
+        {parts.map((part, i) => {
+          if (i % 2 === 0) return part;
+          const citation = citations.find((c) => c.number === Number(part));
+          return (
+            <button
+              key={i}
+              type="button"
+              disabled={!citation}
+              title={citation && describe(citation)}
+              aria-label={citation ? `Source ${part}: ${describe(citation)}` : `Source ${part}`}
+              onClick={() => citation && onOpen(citation)}
+              className="mx-0.5 rounded bg-indigo-100 px-1.5 text-xs font-medium text-indigo-800 enabled:cursor-pointer enabled:hover:bg-indigo-200"
+            >
+              {part}
+            </button>
+          );
+        })}
+      </p>
+      {citations.length > 0 && (
+        <ul className="space-y-1">
+          {citations.map((citation) => (
+            <li key={citation.number}>
+              <button
+                type="button"
+                onClick={() => onOpen(citation)}
+                className="cursor-pointer text-left text-sm break-words text-indigo-700 hover:underline"
+              >
+                {citation.number}. {describe(citation)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {route && searchMs !== null && <RouteLabel route={route} searchMs={searchMs} />}
+    </div>
+  );
+}
