@@ -14,10 +14,10 @@ class Settings(BaseSettings):
     internal_api_key: str = "change-me-internal-key"
     data_dir: str = "data"
 
-    # Router thresholds. The first three are starting values from the research benchmarks;
-    # BM25 scores depend on the documents, so Step 6 calibrates them on DocMind's test set.
-    router_tau_high: float = 24.0
-    router_tau_gap: float = 4.0
+    # Router thresholds, chosen by `python -m app.eval.calibrate` on DocMind's own test set.
+    # The research values (24, 4, 3.5) were tuned on benchmarks with other score scales.
+    router_tau_high: float = 60.0
+    router_tau_gap: float = 1.0
     router_tau_idf: float = 3.5
     router_tau_coverage: float = 0.7
 

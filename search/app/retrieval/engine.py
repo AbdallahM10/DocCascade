@@ -60,7 +60,7 @@ class SearchOutcome:
 
 
 @dataclass(frozen=True)
-class _WorkspaceIndex:
+class WorkspaceIndex:
     chunks: list[tuple[str, str]]
     """(chunk id, document id) by position."""
     bm25: BM25Index
@@ -73,7 +73,7 @@ class SearchEngine:
         self._encoder = encoder
         self._thresholds = thresholds
         # Most recently used last. None: the workspace has no documents.
-        self._cache: OrderedDict[str, _WorkspaceIndex | None] = OrderedDict()
+        self._cache: OrderedDict[str, WorkspaceIndex | None] = OrderedDict()
         # Held while files change and while an index is built, so a search
         # never caches an index made from old files.
         self._lock = threading.Lock()
@@ -96,7 +96,7 @@ class SearchEngine:
 
     def search(self, workspace_id: str, query: str, top_k: int, mode: Mode) -> SearchOutcome:
         started = time.perf_counter()
-        index = self._get_index(workspace_id)
+        index = self.workspace_index(workspace_id)
         loaded = time.perf_counter()
         load_ms = _ms(started, loaded)
         if index is None:
@@ -132,13 +132,14 @@ class SearchEngine:
         )
 
     @staticmethod
-    def _results(index: _WorkspaceIndex, ranking: Ranking) -> list[Result]:
+    def _results(index: WorkspaceIndex, ranking: Ranking) -> list[Result]:
         return [
             Result(*index.chunks[position], score=score, rank=rank)
             for rank, (position, score) in enumerate(ranking, start=1)
         ]
 
-    def _get_index(self, workspace_id: str) -> _WorkspaceIndex | None:
+    def workspace_index(self, workspace_id: str) -> WorkspaceIndex | None:
+        """The index in memory, built from disk if needed. None: no documents."""
         with self._lock:
             if workspace_id not in self._cache:
                 self._cache[workspace_id] = self._build(workspace_id)
@@ -147,7 +148,7 @@ class SearchEngine:
             self._cache.move_to_end(workspace_id)
             return self._cache[workspace_id]
 
-    def _build(self, workspace_id: str) -> _WorkspaceIndex | None:
+    def _build(self, workspace_id: str) -> WorkspaceIndex | None:
         documents = [d for d in self._store.load(workspace_id) if d.chunks]
         if not documents:
             return None
@@ -160,7 +161,7 @@ class SearchEngine:
                 titles.append(chunk_title(document.file_name, chunk.heading))
                 bodies.append(chunk.text)
                 chunks.append((chunk.chunk_id, document.document_id))
-        return _WorkspaceIndex(
+        return WorkspaceIndex(
             chunks=chunks,
             bm25=BM25Index(titles, bodies),
             dense=DenseIndex(np.concatenate(vectors), np.concatenate(owners)),

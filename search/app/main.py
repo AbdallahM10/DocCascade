@@ -6,8 +6,10 @@ from functools import lru_cache
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 
 from app.config import get_settings
+from app.eval.compare import RESULTS_PATH
 from app.ingest.chunk import chunk_sections
 from app.ingest.extract import extract
 from app.ingest.models import ExtractionError
@@ -71,6 +73,12 @@ def index_document(
 @internal.delete("/index/{workspace_id}/{document_id}", status_code=204)
 def delete_document(engine: Engine, workspace_id: ObjectId, document_id: ObjectId) -> None:
     engine.delete_document(workspace_id, document_id)
+
+
+@internal.get("/evaluation")
+def evaluation() -> FileResponse:
+    """The last comparison of the search methods, made by `python -m app.eval.compare`."""
+    return FileResponse(RESULTS_PATH, media_type="application/json")
 
 
 @internal.post("/search")

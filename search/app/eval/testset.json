@@ -1,0 +1,550 @@
+[
+  {
+    "id": 1,
+    "question": "How far from windows should a generator be used to avoid carbon monoxide poisoning?",
+    "style": "exact",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "FEMA_Are_You_Ready_Guide.pdf",
+        "quote": "at least 20 feet away from windows"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "question": "How many gallons of drinking water per person per day should an emergency kit contain?",
+    "style": "exact",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "FEMA_Are_You_Ready_Guide.pdf",
+        "quote": "Keep one gallon of drinking water, per person, per day"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "question": "What does a tornado watch mean compared with a tornado warning?",
+    "style": "exact",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "FEMA_Are_You_Ready_Guide.pdf",
+        "quote": "a watch means conditions are possible"
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "question": "The electricity has been off since yesterday. Can I still use the insulin from the fridge?",
+    "style": "everyday",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "FEMA_Are_You_Ready_Guide.pdf",
+        "quote": "discard any medication that should be refrigerated"
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "question": "My house smells like gas after the storm, what now?",
+    "style": "everyday",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "FEMA_Are_You_Ready_Guide.pdf",
+        "quote": "open a window and leave immediately"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "question": "Is it safe to drive my car through water covering the street?",
+    "style": "everyday",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "FEMA_Are_You_Ready_Guide.pdf",
+        "quote": "As little as 12 inches of moving water may lift a small vehicle"
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "question": "How often do I need to go through my survival bag and refresh what is inside?",
+    "style": "everyday",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "FEMA_Are_You_Ready_Guide.pdf",
+        "quote": "check your needs every six months"
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "question": "How many seconds should hands be rubbed together when washing with soap and water?",
+    "style": "exact",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "CDC_Hand_Hygiene_Guideline_2002.pdf",
+        "quote": "rub hands together vigorously for at least 15 seconds"
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "question": "What is recommended for hand washing after suspected exposure to Bacillus anthracis?",
+    "style": "exact",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "CDC_Hand_Hygiene_Guideline_2002.pdf",
+        "quote": "if exposure to Bacillus anthracis is suspected or proven"
+      },
+      {
+        "document": "CDC_Hand_Hygiene_Guideline_2002.pdf",
+        "quote": "exposure to B. anthracis-contaminated items also should be encouraged to wash their hands"
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "question": "How long should natural nail tips be?",
+    "style": "exact",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "CDC_Hand_Hygiene_Guideline_2002.pdf",
+        "quote": "Keep natural nails tips less than 1/4-inch long"
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "question": "Are multiple-use cloth towels of the hanging or roll type recommended in health-care settings?",
+    "style": "exact",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "CDC_Hand_Hygiene_Guideline_2002.pdf",
+        "quote": "Multiple-use cloth towels of the hanging or roll type are not recommended"
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "question": "Can I refill a soap bottle that is still half full?",
+    "style": "everyday",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "CDC_Hand_Hygiene_Guideline_2002.pdf",
+        "quote": "Do not add soap to a partially empty soap dispenser"
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "question": "Can nurses in the ICU have fake nails?",
+    "style": "everyday",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "CDC_Hand_Hygiene_Guideline_2002.pdf",
+        "quote": "Do not wear artificial fingernails or extenders"
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "question": "Do I still have to clean my hands if I was wearing gloves?",
+    "style": "everyday",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "CDC_Hand_Hygiene_Guideline_2002.pdf",
+        "quote": "Decontaminate hands after removing gloves"
+      },
+      {
+        "document": "CDC_Hand_Hygiene_Guideline_2002.pdf",
+        "quote": "handwashing or disinfection should be performed after glove removal"
+      },
+      {
+        "document": "CDC_Hand_Hygiene_Guideline_2002.pdf",
+        "quote": "hands should be decontaminated or washed after removing gloves"
+      },
+      {
+        "document": "CDC_Hand_Hygiene_Guideline_2002.pdf",
+        "quote": "Wearing gloves does not replace the need for hand hygiene"
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "question": "What is the standard mileage rate for business use of a car in 2025?",
+    "style": "exact",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "the standard mileage rate for the cost of operating your car for business use is 70 cents"
+      },
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "Use the full standard mileage rate (70 cents"
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "question": "What is the daily limit on luxury water travel?",
+    "style": "exact",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "twice the highest federal per diem rate"
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "question": "Can I deduct travel expenses for a temporary assignment expected to last more than 1 year?",
+    "style": "exact",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "An assignment or job in a single location is considered indefinite if it is realistically expected to last for more than 1 year"
+      },
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "is indefinite because you realistically expected the work to last longer than 1 year"
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "question": "What percentage of business meal expenses can be deducted under the hours of service limits?",
+    "style": "exact",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "you can deduct 80% of your business-related meal expenses"
+      },
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "hours of service” limits. The percentage is 80%"
+      },
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "use 80% instead of 50% for meals"
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "question": "My wife came along on my work trip. Can I write off her costs?",
+    "style": "everyday",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "Your spouse’s expenses aren’t deductible"
+      },
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "If a spouse, dependent, or other individual goes with you"
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "question": "I took a client to a concert, can I get tax relief for the tickets?",
+    "style": "everyday",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "Your deduction is zero because no deduction is allowed for entertainment"
+      },
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "the cost of the game tickets is an entertainment expense and isn’t deductible"
+      },
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "In general, entertainment expenses are nondeductible"
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "question": "I lost some receipts. How can I prove what I spent?",
+    "style": "everyday",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "If you don’t have complete records to prove an element of an expense"
+      },
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "you can prove a deduction by reconstructing your records"
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "question": "Can I claim the cost of getting from my first job to my second job on the same day?",
+    "style": "everyday",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "If you work at two places in 1 day"
+      },
+      {
+        "document": "IRS_Travel_Expenses_Pub463.pdf",
+        "quote": "If you regularly work at two or more places in one day"
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "question": "What is the difference between a precursor and an indicator of an incident?",
+    "style": "exact",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "NIST_Incident_Handling_SP800-61r2.pdf",
+        "quote": "A precursor is a sign that an incident may occur in the future"
+      },
+      {
+        "document": "NIST_Incident_Handling_SP800-61r2.pdf",
+        "quote": "Precursor: A sign that an attacker may be preparing to cause an incident"
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "question": "What information should the issue tracking system contain about an incident?",
+    "style": "exact",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "NIST_Incident_Handling_SP800-61r2.pdf",
+        "quote": "The issue tracking system should contain information on the following"
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "question": "Which parties are typically notified when an incident is reported?",
+    "style": "exact",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "NIST_Incident_Handling_SP800-61r2.pdf",
+        "quote": "parties that are typically notified include"
+      },
+      {
+        "document": "NIST_Incident_Handling_SP800-61r2.pdf",
+        "quote": "The parties most commonly notified are the CIO"
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "question": "Who should talk to the police when we get hacked?",
+    "style": "everyday",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "NIST_Incident_Handling_SP800-61r2.pdf",
+        "quote": "Many organizations prefer to appoint one incident response team member as the primary POC with law enforcement"
+      },
+      {
+        "document": "NIST_Incident_Handling_SP800-61r2.pdf",
+        "quote": "Communications with law enforcement agencies should be initiated by"
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "question": "What will journalists ask us after a breach?",
+    "style": "everyday",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "NIST_Incident_Handling_SP800-61r2.pdf",
+        "quote": "examples of questions to ask the media contact"
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "question": "We pay an outside company to handle attacks. Do our own staff still need these skills?",
+    "style": "everyday",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "NIST_Incident_Handling_SP800-61r2.pdf",
+        "quote": "Organizations that completely outsource incident response should strive to maintain basic incident response skills in-house"
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "question": "Should two people work on the problem together, and why?",
+    "style": "everyday",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "NIST_Incident_Handling_SP800-61r2.pdf",
+        "quote": "handlers should work in teams of at least two"
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "question": "How often should a small business make a full encrypted backup?",
+    "style": "exact",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "NIST_Small_Business_Security_IR7621r1.pdf",
+        "quote": "at least once a month, shortly after a complete virus scan"
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "question": "When did Microsoft end support for Windows XP?",
+    "style": "exact",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "NIST_Small_Business_Security_IR7621r1.pdf",
+        "quote": "Microsoft ended support for Windows XP on April 8, 2014"
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "question": "Should employees use computer accounts without administrative privileges?",
+    "style": "exact",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "NIST_Small_Business_Security_IR7621r1.pdf",
+        "quote": "Ensure that all employees use computer accounts without administrative privileges"
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "question": "What should we do with old laptops before giving them away?",
+    "style": "everyday",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "NIST_Small_Business_Security_IR7621r1.pdf",
+        "quote": "When disposing of old business computers, first electronically wipe the hard drive"
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "question": "How do I send someone the password for a locked file?",
+    "style": "everyday",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "NIST_Small_Business_Security_IR7621r1.pdf",
+        "quote": "Never send it in the same email as the encrypted document"
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "question": "Is it better to run two virus scanners from separate companies?",
+    "style": "everyday",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "NIST_Small_Business_Security_IR7621r1.pdf",
+        "quote": "using two different anti-virus solutions from different vendors"
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "question": "When should remote desktop access solutions such as RDP or VNC be used?",
+    "style": "exact",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "NIST_Telework_Security_SP800-46r2.pdf",
+        "quote": "should only be used for exceptional cases after a careful analysis"
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "question": "Why is virtual desktop infrastructure (VDI) helpful for BYOD devices?",
+    "style": "exact",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "NIST_Telework_Security_SP800-46r2.pdf",
+        "quote": "VDI is particularly helpful for safeguarding telework on BYOD"
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "question": "What problems can NAT cause for remote access solutions?",
+    "style": "exact",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "NIST_Telework_Security_SP800-46r2.pdf",
+        "quote": "The use of NAT can cause operational problems for some remote access solutions"
+      },
+      {
+        "document": "NIST_Telework_Security_SP800-46r2.pdf",
+        "quote": "the telework client device cannot initiate contact with the internal workstation"
+      }
+    ]
+  },
+  {
+    "id": 39,
+    "question": "Is closing the lid enough when I leave my work laptop at home, or must I turn it off?",
+    "style": "everyday",
+    "split": "tune",
+    "evidence": [
+      {
+        "document": "NIST_Telework_Security_SP800-46r2.pdf",
+        "quote": "shut down their telework devices instead of placing them into sleep mode"
+      }
+    ]
+  },
+  {
+    "id": 40,
+    "question": "Should personal phones and laptops be on the same office network as everything else?",
+    "style": "everyday",
+    "split": "test",
+    "evidence": [
+      {
+        "document": "NIST_Telework_Security_SP800-46r2.pdf",
+        "quote": "using a separate network for all external client devices"
+      }
+    ]
+  }
+]

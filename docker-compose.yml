@@ -21,8 +21,8 @@ services:
     environment:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
       DATA_DIR: /app/data
-      ROUTER_TAU_HIGH: ${ROUTER_TAU_HIGH:-24.0}
-      ROUTER_TAU_GAP: ${ROUTER_TAU_GAP:-4.0}
+      ROUTER_TAU_HIGH: ${ROUTER_TAU_HIGH:-60.0}
+      ROUTER_TAU_GAP: ${ROUTER_TAU_GAP:-1.0}
       ROUTER_TAU_IDF: ${ROUTER_TAU_IDF:-3.5}
       ROUTER_TAU_COVERAGE: ${ROUTER_TAU_COVERAGE:-0.7}
     volumes:

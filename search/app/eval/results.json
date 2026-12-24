@@ -1,0 +1,161 @@
+{
+  "generatedAt": "2026-12-24T13:23:46+00:00",
+  "documents": 6,
+  "chunks": 699,
+  "thresholds": {
+    "high": 60.0,
+    "gap": 1.0,
+    "idf": 3.5,
+    "coverage": 0.7
+  },
+  "groups": {
+    "test": {
+      "questions": 20,
+      "methods": {
+        "dense": {
+          "recallAt5": 0.95,
+          "mrrAt10": 0.691,
+          "meanMs": 16.03,
+          "medianMs": 15.44,
+          "p90Ms": 18.8,
+          "fastShare": null
+        },
+        "fast": {
+          "recallAt5": 0.75,
+          "mrrAt10": 0.604,
+          "meanMs": 0.34,
+          "medianMs": 0.37,
+          "p90Ms": 0.41,
+          "fastShare": 1.0
+        },
+        "full": {
+          "recallAt5": 0.85,
+          "mrrAt10": 0.745,
+          "meanMs": 16.0,
+          "medianMs": 15.33,
+          "p90Ms": 18.59,
+          "fastShare": 0.0
+        },
+        "cascade": {
+          "recallAt5": 0.85,
+          "mrrAt10": 0.737,
+          "meanMs": 10.2,
+          "medianMs": 13.99,
+          "p90Ms": 17.07,
+          "fastShare": 0.35
+        }
+      }
+    },
+    "all": {
+      "questions": 40,
+      "methods": {
+        "dense": {
+          "recallAt5": 0.925,
+          "mrrAt10": 0.715,
+          "meanMs": 15.87,
+          "medianMs": 15.06,
+          "p90Ms": 18.8,
+          "fastShare": null
+        },
+        "fast": {
+          "recallAt5": 0.775,
+          "mrrAt10": 0.631,
+          "meanMs": 0.34,
+          "medianMs": 0.34,
+          "p90Ms": 0.44,
+          "fastShare": 1.0
+        },
+        "full": {
+          "recallAt5": 0.9,
+          "mrrAt10": 0.769,
+          "meanMs": 15.76,
+          "medianMs": 15.11,
+          "p90Ms": 18.59,
+          "fastShare": 0.0
+        },
+        "cascade": {
+          "recallAt5": 0.9,
+          "mrrAt10": 0.765,
+          "meanMs": 9.57,
+          "medianMs": 13.74,
+          "p90Ms": 17.07,
+          "fastShare": 0.4
+        }
+      }
+    },
+    "exact": {
+      "questions": 20,
+      "methods": {
+        "dense": {
+          "recallAt5": 1.0,
+          "mrrAt10": 0.824,
+          "meanMs": 16.02,
+          "medianMs": 15.06,
+          "p90Ms": 20.36,
+          "fastShare": null
+        },
+        "fast": {
+          "recallAt5": 1.0,
+          "mrrAt10": 0.875,
+          "meanMs": 0.36,
+          "medianMs": 0.38,
+          "p90Ms": 0.44,
+          "fastShare": 1.0
+        },
+        "full": {
+          "recallAt5": 1.0,
+          "mrrAt10": 0.95,
+          "meanMs": 16.61,
+          "medianMs": 15.65,
+          "p90Ms": 19.96,
+          "fastShare": 0.0
+        },
+        "cascade": {
+          "recallAt5": 1.0,
+          "mrrAt10": 0.942,
+          "meanMs": 6.1,
+          "medianMs": 0.4,
+          "p90Ms": 16.56,
+          "fastShare": 0.65
+        }
+      }
+    },
+    "everyday": {
+      "questions": 20,
+      "methods": {
+        "dense": {
+          "recallAt5": 0.85,
+          "mrrAt10": 0.606,
+          "meanMs": 15.72,
+          "medianMs": 15.06,
+          "p90Ms": 17.21,
+          "fastShare": null
+        },
+        "fast": {
+          "recallAt5": 0.55,
+          "mrrAt10": 0.387,
+          "meanMs": 0.31,
+          "medianMs": 0.31,
+          "p90Ms": 0.4,
+          "fastShare": 1.0
+        },
+        "full": {
+          "recallAt5": 0.8,
+          "mrrAt10": 0.589,
+          "meanMs": 14.92,
+          "medianMs": 14.6,
+          "p90Ms": 17.73,
+          "fastShare": 0.0
+        },
+        "cascade": {
+          "recallAt5": 0.8,
+          "mrrAt10": 0.589,
+          "meanMs": 13.05,
+          "medianMs": 14.84,
+          "p90Ms": 17.07,
+          "fastShare": 0.15
+        }
+      }
+    }
+  }
+}

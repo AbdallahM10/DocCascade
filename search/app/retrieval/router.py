@@ -39,6 +39,17 @@ class Telemetry:
     decision: str
 
 
+def decide(s1: float, gap: float, max_idf: float, coverage: float, thresholds: Thresholds) -> str:
+    """The rule itself. Separate from `route` so the calibration can try many thresholds."""
+    if coverage < thresholds.coverage:
+        return "escalate_low_coverage"
+    if s1 >= thresholds.high:
+        return "early_exit_high_score"
+    if gap >= thresholds.gap and max_idf >= thresholds.idf:
+        return "early_exit_clear_winner"
+    return "escalate_unclear"
+
+
 def route(
     index: BM25Index, tokens: list[str], ranking: Ranking, thresholds: Thresholds
 ) -> tuple[Route, Telemetry]:
@@ -53,14 +64,7 @@ def route(
     found = sum(weight for term, weight in idf.items() if index.body_contains(top, term))
     coverage = found / sum(idf.values())
 
-    if coverage < thresholds.coverage:
-        decision = "escalate_low_coverage"
-    elif s1 >= thresholds.high:
-        decision = "early_exit_high_score"
-    elif gap >= thresholds.gap and max_idf >= thresholds.idf:
-        decision = "early_exit_clear_winner"
-    else:
-        decision = "escalate_unclear"
+    decision = decide(s1, gap, max_idf, coverage, thresholds)
     telemetry = Telemetry(
         *(round(value, 3) for value in (s1, s2, gap, max_idf, coverage)), decision=decision
     )
