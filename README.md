@@ -26,7 +26,7 @@ Rules and procedures sit in long PDF and Word files. Searching with Ctrl+F needs
 
 ## What makes it different: Cascaded Blended RAG
 
-RAG means that a program first searches the documents, then gives the best passages to an AI model that writes the answer. Most RAG apps run the same expensive search for every question. DocCascade starts with a cheap keyword search and runs the expensive one only when it is needed. The idea comes from my own research project, adapted here for a real application.
+RAG means that a program first searches the documents, then gives the best passages to an AI model that writes the answer. Most RAG apps run the same expensive search for every question. DocCascade starts with a cheap keyword search and runs the expensive one only when it is needed. The idea comes from a research project I did with Ali Omar and Abbas Yazbek, adapted here for a real application.
 
 ```mermaid
 flowchart LR
