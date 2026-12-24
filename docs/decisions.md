@@ -60,3 +60,5 @@ Engineering choices:
 - **Loading an index is timed separately (`loadMs`)**: it happens once per workspace after a change, and mixing it in would distort the comparison between routes.
 - **The API loads passages from MongoDB with the workspace id again**: even a wrong answer from the search service cannot show another team's text.
 - **The model is part of the Docker image and loaded at startup**: no internet needed at run time, and no user waits for it.
+- **Docker builds keep pip downloads in a cache mount** and reuse `search/model-cache/` when it has the model: rebuilding on a slow connection does not download everything again.
+- **A search in an empty workspace is logged with no telemetry**: the dashboard (Step 6) must leave these out, because no search ran.
