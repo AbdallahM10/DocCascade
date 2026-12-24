@@ -248,10 +248,10 @@ export interface FinishedTurn {
   messages: Message[];
 }
 
-const chatPath = (workspaceId: string) => `/workspaces/${encodeURIComponent(workspaceId)}`;
+const workspacePath = (workspaceId: string) => `/workspaces/${encodeURIComponent(workspaceId)}`;
 
 export const fetchConversations = async (workspaceId: string) =>
-  (await request<{ conversations: Conversation[] }>(`${chatPath(workspaceId)}/conversations`))
+  (await request<{ conversations: Conversation[] }>(`${workspacePath(workspaceId)}/conversations`))
     .conversations;
 
 export const fetchMessages = async (conversationId: string) =>
@@ -264,7 +264,7 @@ export async function askQuestion(
   callbacks: { onSources: (event: SourcesEvent) => void; onToken: (text: string) => void },
   signal: AbortSignal,
 ): Promise<FinishedTurn> {
-  const res = await send(`${chatPath(workspaceId)}/chat`, 'POST', input, signal);
+  const res = await send(`${workspacePath(workspaceId)}/chat`, 'POST', input, signal);
   if (!res.ok || !res.body) throw await toApiError(res);
   try {
     for await (const { event, data } of readEvents(res.body)) {
@@ -278,3 +278,53 @@ export async function askQuestion(
   }
   throw new ApiError(0, 'The connection was lost before the answer was complete. Try again.');
 }
+
+// ---- Dashboard ----
+
+export interface RouteStats {
+  route: SearchRoute;
+  count: number;
+  meanMs: number;
+  medianMs: number;
+  p90Ms: number;
+}
+
+export interface WorkspaceStats {
+  total: number;
+  routes: RouteStats[];
+  llmMedianMs: number | null;
+  /** Null until both routes were used. */
+  saved: { ms: number; share: number } | null;
+  /** The logged-in user's own questions. */
+  recent: {
+    id: string;
+    query: string;
+    route: SearchRoute;
+    searchMs: number;
+    llmMs: number | null;
+    createdAt: string;
+  }[];
+}
+
+export interface MethodResult {
+  recallAt5: number;
+  mrrAt10: number;
+  meanMs: number;
+  fastShare: number | null;
+}
+
+export interface Evaluation {
+  documents: number;
+  chunks: number;
+  groups: {
+    test: {
+      questions: number;
+      methods: Record<'dense' | 'fast' | 'full' | 'cascade', MethodResult>;
+    };
+  };
+}
+
+export const fetchStats = (workspaceId: string) =>
+  request<WorkspaceStats>(`${workspacePath(workspaceId)}/stats`);
+
+export const fetchEvaluation = () => request<Evaluation>('/evaluation');

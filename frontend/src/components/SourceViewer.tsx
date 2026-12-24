@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useId, useRef } from 'react';
 import { documentFileUrl, fetchPassage, type Citation } from '../lib/api';
 import { sourcePlace } from '../lib/sourcePlace';
+import ErrorBoundary from './ErrorBoundary';
 import { Button, ErrorMessage, Loading } from './ui';
 
 const PdfPage = lazy(() => import('./PdfPage'));
@@ -85,9 +86,11 @@ export default function SourceViewer({
           {citation.page === null ? (
             <WordPassage citation={citation} />
           ) : (
-            <Suspense fallback={<Loading />}>
-              <PdfPage url={url} page={citation.page} snippet={citation.snippet} />
-            </Suspense>
+            <ErrorBoundary>
+              <Suspense fallback={<Loading />}>
+                <PdfPage url={url} page={citation.page} snippet={citation.snippet} />
+              </Suspense>
+            </ErrorBoundary>
           )}
         </div>
       </div>

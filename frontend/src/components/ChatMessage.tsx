@@ -1,4 +1,5 @@
 import type { Citation, SearchRoute } from '../lib/api';
+import { formatMs } from '../lib/format';
 import { sourcePlace } from '../lib/sourcePlace';
 
 export function Question({ text }: { text: string }) {
@@ -23,7 +24,7 @@ function RouteLabel({ route, searchMs }: { route: SearchRoute; searchMs: number 
           : 'The keyword search was not sure, so the search by meaning also ran.'
       }
     >
-      Route: {fast ? 'fast' : 'full'} · {searchMs < 1 ? '<1' : Math.round(searchMs)} ms
+      Route: {fast ? 'fast' : 'full'} · {formatMs(searchMs)}
     </p>
   );
 }

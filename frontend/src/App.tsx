@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router';
 import { GuestOnly, RequireAuth } from './auth/guards';
 import AppLayout from './components/AppLayout';
 import AuthPage from './pages/AuthPage';
+import DashboardPage from './pages/DashboardPage';
 import StatusPage from './pages/StatusPage';
 import WorkspacePage from './pages/WorkspacePage';
 import WorkspaceSettingsPage from './pages/WorkspaceSettingsPage';
@@ -19,6 +20,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<WorkspacesPage />} />
           <Route path="/workspaces/:id" element={<WorkspacePage />} />
+          <Route path="/workspaces/:id/dashboard" element={<DashboardPage />} />
           <Route path="/workspaces/:id/settings" element={<WorkspaceSettingsPage />} />
         </Route>
       </Route>
