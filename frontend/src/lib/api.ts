@@ -103,7 +103,8 @@ export const logout = () => request<void>('/auth/logout', 'POST');
 
 // ---- Workspaces ----
 
-export type Role = 'admin' | 'member';
+/** Visitors can only ask questions. */
+export type Role = 'admin' | 'member' | 'visitor';
 
 export interface Workspace {
   id: string;
@@ -118,6 +119,7 @@ export interface Member extends User {
 
 export interface WorkspaceDetails {
   workspace: Workspace;
+  /** Empty for visitors, who may not see the team. */
   members: Member[];
 }
 
@@ -138,7 +140,8 @@ export const removeMember = (id: string, userId: string) =>
 
 // ---- Documents ----
 
-export type DocumentStatus = 'processing' | 'ready' | 'failed';
+/** `pending`: uploaded by a member, and an admin has not approved it yet. */
+export type DocumentStatus = 'pending' | 'processing' | 'ready' | 'failed';
 
 export interface DocumentInfo {
   id: string;
@@ -149,6 +152,9 @@ export interface DocumentInfo {
   status: DocumentStatus;
   error: string | null;
   createdAt: string;
+  /** The person's name. Null if the account no longer exists. */
+  uploadedBy: string | null;
+  canDelete: boolean;
 }
 
 const documentsPath = (workspaceId: string) =>
@@ -159,6 +165,9 @@ export const fetchDocuments = async (workspaceId: string) =>
 
 export const deleteDocument = (workspaceId: string, documentId: string) =>
   request<void>(`${documentsPath(workspaceId)}/${documentId}`, 'DELETE');
+
+export const approveDocument = (workspaceId: string, documentId: string) =>
+  request<void>(`${documentsPath(workspaceId)}/${documentId}/approve`, 'POST');
 
 export const documentFileUrl = (documentId: string) => `/api/documents/${documentId}/file`;
 
@@ -208,13 +217,17 @@ export const fetchPassage = async (documentId: string, chunkId: string) =>
 /** EARLY_EXIT: the fast search was enough. ESCALATE: the full search ran. */
 export type SearchRoute = 'EARLY_EXIT' | 'ESCALATE';
 
-export interface Source {
+/** Where an answer comes from. Visitors get only this, so they cannot open the source. */
+export interface SourceName {
   number: number;
-  chunkId: string;
-  documentId: string;
   fileName: string;
   page: number | null;
   heading: string | null;
+}
+
+export interface Source extends SourceName {
+  chunkId: string;
+  documentId: string;
 }
 
 /** A source used in the answer, with the exact words that support it. */
@@ -226,7 +239,7 @@ export interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  citations: Citation[];
+  citations: (Citation | SourceName)[];
   route: SearchRoute | null;
   searchMs: number | null;
 }

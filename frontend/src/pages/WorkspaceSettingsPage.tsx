@@ -19,7 +19,7 @@ function AddMemberForm({ workspaceId }: { workspaceId: string }) {
     const form = event.currentTarget;
     const data = new FormData(form);
     add.mutate(
-      { email: String(data.get('email')), role: data.get('role') === 'admin' ? 'admin' : 'member' },
+      { email: String(data.get('email')), role: String(data.get('role')) as Role },
       { onSuccess: () => form.reset() },
     );
   }
@@ -51,8 +51,14 @@ function AddMemberForm({ workspaceId }: { workspaceId: string }) {
           className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm"
         >
           <option value="member">Member</option>
-          <option value="admin">Admin (can manage members)</option>
+          <option value="visitor">Visitor</option>
+          <option value="admin">Admin</option>
         </select>
+        <ul className="mt-2 space-y-1 text-sm text-slate-500">
+          <li>Member: asks, reads and uploads. An admin approves the uploads.</li>
+          <li>Visitor: only asks. Answers can come from any document in this workspace.</li>
+          <li>Admin: also approves and deletes documents, and manages people.</li>
+        </ul>
       </div>
       <Button type="submit" disabled={add.isPending}>
         {add.isPending ? 'Adding…' : 'Add member'}

@@ -25,7 +25,7 @@ const messagesKey = (conversationId: string) => ['messages', conversationId] as 
 function progressText({ found }: Turn): string {
   if (!found) return 'Searching your documents…';
   const files = [...new Set(found.sources.map((source) => source.fileName))];
-  return files.length ? `Reading ${files.join(', ')}…` : 'Finishing…';
+  return files.length ? `Reading ${files.join(', ')}…` : 'Writing the answer…';
 }
 
 export default function ChatPanel({ workspaceId }: { workspaceId: string }) {

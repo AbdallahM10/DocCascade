@@ -145,6 +145,24 @@ describe('saved conversations', () => {
     expect(screen.getAllByText(/gave no source/)).toHaveLength(1);
   });
 
+  it('names the source without a link when the server does not allow opening it', async () => {
+    const { number, fileName, page, heading } = pdf;
+    const forVisitor = { ...answer, content: 'Stop the drug [1].' };
+    const messages = [
+      {
+        ...forVisitor,
+        citations: [{ number, fileName, page, heading }],
+        route: null,
+        searchMs: null,
+      },
+    ];
+    setup(() => json({}), [{ id: 'c1', title: 'Old' }], messages);
+    fireEvent.change(await screen.findByLabelText('Conversation'), { target: { value: 'c1' } });
+    expect(await screen.findByText('1. guide.pdf, page 14')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Source 1: guide.pdf, page 14' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: '1. guide.pdf, page 14' })).not.toBeInTheDocument();
+  });
+
   it('opens one, shows a Word passage, and continues it', async () => {
     const stream = openStream();
     const fetchMock = setup(() => stream.response, [{ id: 'c1', title: 'Allergy?' }]);

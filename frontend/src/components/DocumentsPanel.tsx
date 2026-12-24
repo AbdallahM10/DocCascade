@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type ChangeEvent } from 'react';
 import {
+  approveDocument,
   deleteDocument,
   documentFileUrl,
   fetchDocuments,
@@ -16,6 +17,7 @@ const POLL_MS = 1500;
 const documentsKey = (workspaceId: string) => ['documents', workspaceId] as const;
 
 const STATUS_STYLES: Record<DocumentStatus, { label: string; className: string }> = {
+  pending: { label: 'Waiting for approval', className: 'bg-sky-100 text-sky-800' },
   processing: { label: 'Processing…', className: 'bg-amber-100 text-amber-800' },
   ready: { label: 'Ready', className: 'bg-emerald-100 text-emerald-800' },
   failed: { label: 'Failed', className: 'bg-red-100 text-red-800' },
@@ -27,7 +29,7 @@ function formatSize(bytes: number): string {
     : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function UploadButton({ workspaceId }: { workspaceId: string }) {
+function UploadButton({ workspaceId, isAdmin }: { workspaceId: string; isAdmin: boolean }) {
   const queryClient = useQueryClient();
   const inputId = useId();
   const [current, setCurrent] = useState<{ name: string; percent: number } | null>(null);
@@ -72,7 +74,10 @@ function UploadButton({ workspaceId }: { workspaceId: string }) {
         >
           Upload documents
         </label>
-        <span className="text-sm text-slate-500">PDF or Word (.docx), up to 20 MB each</span>
+        <span className="text-sm text-slate-500">
+          PDF or Word (.docx), up to 20 MB each.
+          {!isAdmin && ' An admin approves them first.'}
+        </span>
       </div>
       {current && (
         <div>
@@ -96,20 +101,26 @@ function UploadButton({ workspaceId }: { workspaceId: string }) {
 
 function DocumentRow({
   document,
+  isAdmin,
+  isBusy,
+  onApprove,
   onDelete,
-  isDeleting,
 }: {
   document: DocumentInfo;
+  isAdmin: boolean;
+  isBusy: boolean;
+  onApprove: () => void;
   onDelete: () => void;
-  isDeleting: boolean;
 }) {
+  const needsDecision = isAdmin && document.status === 'pending';
+  const deleteLabel = needsDecision ? 'Reject' : 'Delete';
   const status = STATUS_STYLES[document.status];
   const pages =
     document.pageCount === null
       ? ''
       : ` · ${document.pageCount} ${document.pageCount === 1 ? 'page' : 'pages'}`;
   return (
-    <li className="flex items-center justify-between gap-4 px-4 py-3">
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap">
       <div className="min-w-0">
         <a
           href={documentFileUrl(document.id)}
@@ -122,6 +133,7 @@ function DocumentRow({
         <p className="text-sm text-slate-500">
           {formatSize(document.sizeBytes)}
           {pages}
+          {document.uploadedBy && ` · added by ${document.uploadedBy}`}
         </p>
         {document.error && <p className="mt-1 text-sm text-red-700">{document.error}</p>}
       </div>
@@ -129,20 +141,32 @@ function DocumentRow({
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${status.className}`}>
           {status.label}
         </span>
-        <Button
-          variant="danger"
-          aria-label={`Delete ${document.fileName}`}
-          disabled={isDeleting || document.status === 'processing'}
-          onClick={onDelete}
-        >
-          Delete
-        </Button>
+        {needsDecision && (
+          <Button
+            variant="secondary"
+            aria-label={`Approve ${document.fileName}`}
+            disabled={isBusy}
+            onClick={onApprove}
+          >
+            Approve
+          </Button>
+        )}
+        {document.canDelete && (
+          <Button
+            variant="danger"
+            aria-label={`${deleteLabel} ${document.fileName}`}
+            disabled={isBusy || document.status === 'processing'}
+            onClick={onDelete}
+          >
+            {deleteLabel}
+          </Button>
+        )}
       </div>
     </li>
   );
 }
 
-function DocumentList({ workspaceId }: { workspaceId: string }) {
+function DocumentList({ workspaceId, isAdmin }: { workspaceId: string; isAdmin: boolean }) {
   const queryClient = useQueryClient();
   const documents = useQuery({
     queryKey: documentsKey(workspaceId),
@@ -151,9 +175,14 @@ function DocumentList({ workspaceId }: { workspaceId: string }) {
     refetchInterval: (query) =>
       query.state.data?.some((d) => d.status === 'processing') ? POLL_MS : false,
   });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: documentsKey(workspaceId) });
   const remove = useMutation({
     mutationFn: (documentId: string) => deleteDocument(workspaceId, documentId),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: documentsKey(workspaceId) }),
+    onSettled: refresh,
+  });
+  const approve = useMutation({
+    mutationFn: (documentId: string) => approveDocument(workspaceId, documentId),
+    onSettled: refresh,
   });
 
   if (documents.isPending) return <Loading />;
@@ -167,15 +196,25 @@ function DocumentList({ workspaceId }: { workspaceId: string }) {
       </p>
     );
   }
+  const waiting = documents.data.filter((d) => d.status === 'pending').length;
   return (
     <div className="space-y-3">
+      {isAdmin && waiting > 0 && (
+        <p className="rounded-md border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+          {waiting === 1 ? '1 document is' : `${waiting} documents are`} waiting for your approval.
+          Open a file by its name to read it first.
+        </p>
+      )}
       {remove.isError && <ErrorMessage error={remove.error} />}
+      {approve.isError && <ErrorMessage error={approve.error} />}
       <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
         {documents.data.map((document) => (
           <DocumentRow
             key={document.id}
             document={document}
-            isDeleting={remove.isPending}
+            isAdmin={isAdmin}
+            isBusy={remove.isPending || approve.isPending}
+            onApprove={() => approve.mutate(document.id)}
             onDelete={() => {
               if (window.confirm(`Delete ${document.fileName}? This cannot be undone.`)) {
                 remove.mutate(document.id);
@@ -188,12 +227,18 @@ function DocumentList({ workspaceId }: { workspaceId: string }) {
   );
 }
 
-export default function DocumentsPanel({ workspaceId }: { workspaceId: string }) {
+export default function DocumentsPanel({
+  workspaceId,
+  isAdmin,
+}: {
+  workspaceId: string;
+  isAdmin: boolean;
+}) {
   return (
     <section className="space-y-4">
       <h2 className="text-lg font-medium">Documents</h2>
-      <UploadButton workspaceId={workspaceId} />
-      <DocumentList workspaceId={workspaceId} />
+      <UploadButton workspaceId={workspaceId} isAdmin={isAdmin} />
+      <DocumentList workspaceId={workspaceId} isAdmin={isAdmin} />
     </section>
   );
 }

@@ -14,29 +14,36 @@ export default function WorkspacePage() {
   if (isError) return <ErrorMessage error={error} onRetry={() => void refetch()} />;
 
   const { workspace, members } = data;
+  const isVisitor = workspace.role === 'visitor';
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="min-w-0 text-2xl font-semibold tracking-tight break-words">
           {workspace.name}
         </h1>
-        <nav className="flex gap-2">
-          <Link to={`/workspaces/${workspace.id}/dashboard`} className={LINK_STYLE}>
-            Dashboard
-          </Link>
-          {workspace.role === 'admin' && (
-            <Link to={`/workspaces/${workspace.id}/settings`} className={LINK_STYLE}>
-              Manage members
+        {!isVisitor && (
+          <nav className="flex gap-2">
+            <Link to={`/workspaces/${workspace.id}/dashboard`} className={LINK_STYLE}>
+              Dashboard
             </Link>
-          )}
-        </nav>
+            {workspace.role === 'admin' && (
+              <Link to={`/workspaces/${workspace.id}/settings`} className={LINK_STYLE}>
+                Manage members
+              </Link>
+            )}
+          </nav>
+        )}
       </div>
       <p className="mt-1 text-sm text-slate-600">
-        {members.length} {members.length === 1 ? 'member' : 'members'}
+        {isVisitor
+          ? 'You are a visitor here: you can ask questions.'
+          : `${members.length} ${members.length === 1 ? 'person' : 'people'}`}
       </p>
       <div className="mt-8 space-y-10">
         <ChatPanel key={workspace.id} workspaceId={workspace.id} />
-        <DocumentsPanel workspaceId={workspace.id} />
+        {!isVisitor && (
+          <DocumentsPanel workspaceId={workspace.id} isAdmin={workspace.role === 'admin'} />
+        )}
       </div>
     </>
   );

@@ -15,6 +15,8 @@ function doc(overrides: Partial<DocumentInfo>): DocumentInfo {
     status: 'ready',
     error: null,
     createdAt: '2026-01-01T00:00:00Z',
+    uploadedBy: 'Sara',
+    canDelete: true,
     ...overrides,
   };
 }
@@ -22,8 +24,9 @@ function doc(overrides: Partial<DocumentInfo>): DocumentInfo {
 /** Each GET returns the next list; the last one repeats. */
 function mockLists(...lists: DocumentInfo[][]) {
   let call = 0;
-  const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
-    if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method === 'DELETE' || url.endsWith('/approve'))
+      return new Response(null, { status: 204 });
     const documents = lists[Math.min(call++, lists.length - 1)];
     return new Response(JSON.stringify({ documents }), { status: 200 });
   });
@@ -51,10 +54,10 @@ function mockUpload(status: number, body: unknown) {
   return send;
 }
 
-function renderPanel() {
+function renderPanel(isAdmin = true) {
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <DocumentsPanel workspaceId="w1" />
+      <DocumentsPanel workspaceId="w1" isAdmin={isAdmin} />
     </QueryClientProvider>,
   );
 }
@@ -106,6 +109,30 @@ describe('DocumentsPanel', () => {
     mockLists([doc({ status: 'failed', pageCount: null, error: 'This PDF has no text.' })]);
     renderPanel();
     expect(await screen.findByText('This PDF has no text.')).toBeInTheDocument();
+  });
+
+  it('lets an admin approve or reject a waiting document', async () => {
+    const waiting = doc({ status: 'pending', pageCount: null });
+    const fetchMock = mockLists([waiting], [doc({})]);
+    renderPanel();
+    expect(await screen.findByText(/1 document is waiting for your approval/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reject guide.pdf' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve guide.pdf' }));
+    expect(await screen.findByText('Ready')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/workspaces/w1/documents/d1/approve',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('gives a member no approve button, and no delete button for the files of others', async () => {
+    const mine = doc({ status: 'pending' });
+    mockLists([mine, doc({ id: 'd2', fileName: 'other.pdf', canDelete: false })]);
+    renderPanel(false);
+    expect(await screen.findByText('Waiting for approval')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Approve/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete guide.pdf' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Delete other.pdf' })).not.toBeInTheDocument();
   });
 
   it('deletes a document after confirmation', async () => {

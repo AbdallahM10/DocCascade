@@ -1,4 +1,4 @@
-import type { Citation, SearchRoute } from '../lib/api';
+import type { Citation, SearchRoute, SourceName } from '../lib/api';
 import { formatMs } from '../lib/format';
 import { sourcePlace } from '../lib/sourcePlace';
 
@@ -29,8 +29,12 @@ function RouteLabel({ route, searchMs }: { route: SearchRoute; searchMs: number 
   );
 }
 
-const describe = (citation: Citation) =>
+const describe = (citation: SourceName) =>
   [citation.fileName, sourcePlace(citation)].filter(Boolean).join(', ');
+
+/** False for visitors: the server does not send them what is needed to open a source. */
+const canOpen = (citation: Citation | SourceName | undefined): citation is Citation =>
+  citation !== undefined && 'documentId' in citation;
 
 /** Must match NOT_FOUND_ANSWER in the backend. It needs no source. */
 const NOT_FOUND_ANSWER = "I couldn't find this in your documents.";
@@ -38,7 +42,7 @@ const NOT_FOUND_ANSWER = "I couldn't find this in your documents.";
 interface AnswerProps {
   text: string;
   /** Empty while the answer is being written: they are known at the end. */
-  citations: Citation[];
+  citations: (Citation | SourceName)[];
   route: SearchRoute | null;
   searchMs: number | null;
   /** The answer is still being written. */
@@ -59,10 +63,10 @@ export function Answer({ text, citations, route, searchMs, writing, onOpen }: An
             <button
               key={i}
               type="button"
-              disabled={!citation}
+              disabled={!canOpen(citation)}
               title={citation && describe(citation)}
               aria-label={citation ? `Source ${part}: ${describe(citation)}` : `Source ${part}`}
-              onClick={() => citation && onOpen(citation)}
+              onClick={() => canOpen(citation) && onOpen(citation)}
               className="mx-0.5 rounded bg-indigo-100 px-1.5 text-xs font-medium text-indigo-800 enabled:cursor-pointer enabled:hover:bg-indigo-200"
             >
               {part}
@@ -74,20 +78,26 @@ export function Answer({ text, citations, route, searchMs, writing, onOpen }: An
         <ul className="space-y-1">
           {citations.map((citation) => (
             <li key={citation.number}>
-              <button
-                type="button"
-                onClick={() => onOpen(citation)}
-                className="cursor-pointer text-left text-sm break-words text-indigo-700 hover:underline"
-              >
-                {citation.number}. {describe(citation)}
-              </button>
+              {canOpen(citation) ? (
+                <button
+                  type="button"
+                  onClick={() => onOpen(citation)}
+                  className="cursor-pointer text-left text-sm break-words text-indigo-700 hover:underline"
+                >
+                  {citation.number}. {describe(citation)}
+                </button>
+              ) : (
+                <span className="text-sm break-words text-slate-600">
+                  {citation.number}. {describe(citation)}
+                </span>
+              )}
             </li>
           ))}
         </ul>
       )}
       {!writing && citations.length === 0 && text !== NOT_FOUND_ANSWER && (
         <p className="text-sm text-amber-800">
-          The AI gave no source for this answer. Check it in your documents.
+          The AI gave no source for this answer. Check it before you rely on it.
         </p>
       )}
       {route && searchMs !== null && <RouteLabel route={route} searchMs={searchMs} />}
