@@ -106,3 +106,12 @@ Engineering choices:
 - **Visitors see the file name and page of a source, but no text, link or id**: they can tell staff which rule was used. The list of passages sent before the answer is empty for them, because it names documents that the answer may not use.
 - **A visitor's answer can still contain what any approved document says**: hiding the files does not hide their content. Confidential documents belong in a separate workspace.
 - **Questions no longer wait for indexing to finish**: one waited 14.7 s in a test. The model can do one thing at a time, and the indexing loop took it back before the question got its turn. A fair lock and batches of 8 instead of 32 brought the longest wait down to 0.35 s in a small measurement, with the same indexing speed.
+
+## Public page
+
+- **A public link per workspace, off by default**: a company can put it on its website, and people can try the demo without an account. Only admins can turn it on or see it.
+- **The link holds 128 random bits**: nobody can guess it, and it does not reveal the workspace id. Turning the page off deletes it for good.
+- **Whoever opens the link is treated as a visitor**: the same code hides sources and ids, so there is no second set of rules to keep safe.
+- **The conversation is not saved**: there is no account to give it back to. Only the query log is kept, without a user, for the statistics and the daily limit. The page says that questions are recorded.
+- **Two daily limits**: 50 questions for all public pages together, because the free AI plan allows about 100 a day for the whole app, and 15 per IP address. The count per IP is in memory, so a restart resets it. People who share one address share the 15.
+- **Each public question stands alone**, like in the team chat. The page says so.

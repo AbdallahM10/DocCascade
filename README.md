@@ -44,6 +44,8 @@ Run it again (from `search/`): `python -m app.eval.calibrate` tunes the router, 
 
 A document that waits for approval is not indexed, so no answer can use it. A visitor's answers can come from any approved document of the workspace, so keep confidential documents in a separate one.
 
+**Public page:** an admin can turn on a public link for a workspace. Anyone with the link can then ask questions without an account, with the same limits as a visitor. The number of questions per day is limited (`PUBLIC_DAILY_LIMIT`), and turning the page off makes the old link useless.
+
 ## Architecture
 
 ```
